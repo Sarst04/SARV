@@ -142,6 +142,15 @@ Supervisor trap and interrupt handling is supported through the corresponding su
 | **Synthesis Tool** | Yosys |
 | **Post-synthesis estimated Fmax** | 550 MHz |
 
+<p align="left">
+  <img src="docs/assets/asicFinal.webp"
+       alt="SARV ASIC Layout"
+       width="500">
+</p>
+
+*ASIC layout of the SARV core.*
+
+
 ## Architecture
 
 The figure below shows the top level organization of the SARV core. Detailed down to wire and module documentation are available in the `docs/` directory:
