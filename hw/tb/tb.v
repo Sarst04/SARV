@@ -24,12 +24,8 @@ module tb;
 			MEI = 0;
 	 		MSI = 0;
         #20 rst = 0;
-		#400_000;
-        $stop;
-		#400_000;
-        $stop;
-		#100_000_000;
-		$stop;
+		#2_000_000;
+        $finish;
     end
 	always @(posedge clk) begin
 		if (soc.instructionMem.dataOutA === 32'bx) begin
@@ -47,7 +43,7 @@ module tb;
 	always @(posedge clk) begin
 		if (soc.MemoryWriteRequest && soc.MemoryAddress == `SIMEND_ADDR) begin
             $write("\n Simulation Ended by Writing in End Address\n");
-        	$stop;
+        	$finish;
 		end
 	end
 		

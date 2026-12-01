@@ -155,7 +155,7 @@ module instructionMemoryModel #(
 	initial begin
 		for (i = 0; i < MEM_SIZE; i = i + 1)
 			memory[i] = 8'b0;
-		$readmemb("D:\\Personal\\RiscV\\Design_V12\\Memory\\instructions.txt", memory);
+		$readmemb("sim/instruction.txt", memory);
 	end
 
 	always @(readRequestA, addrA, accessTypeA) begin
