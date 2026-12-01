@@ -62,6 +62,7 @@ module SOC(
 		.rst(rst),
 
 		.MEI(MEI),
+		.SEI(1'b0),
 		.MTI(MTI),
 		.MSI(MSI),
 

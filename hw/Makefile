@@ -22,7 +22,7 @@ BUILD_DIR := $(ROOT_DIR)/build/hw
 OBJ_DIR  := $(BUILD_DIR)/obj_dir
 BIN      := $(OBJ_DIR)/$(TOP)
 
-RTL_CORE  := $(HW_DIR)/rtl/core
+RTL_CORE  := $(HW_DIR)/rtl/SARV
 MODELS    := $(HW_DIR)/models
 TB_DIR    := $(HW_DIR)/tb
 
@@ -105,7 +105,8 @@ COMMON_FLAGS := \
 	-Wno-fatal \
 	-Wno-TIMESCALEMOD \
 	-Wno-UNUSEDSIGNAL \
-	-Wno-UNUSEDPARAM
+	-Wno-UNUSEDPARAM  \
+	-Wno-DECLFILENAME
 
 VERILATOR_FLAGS := --binary $(COMMON_FLAGS) \
 	-O3 \
