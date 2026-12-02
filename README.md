@@ -166,22 +166,20 @@ The figure below shows the top level organization of the SARV core. Detailed dow
 
 The SARV core has been tested using:
 
-- **Simulator:** QuestaSim 2024.1
+- **Simulator:** Verilator
 
-### Compile
-
-```sh
-vlog rtl/*.v
-```
-
-### Run
+### Compile & Run Hardware
 
 ```sh
-vsim work.tb_top
-run -all
+make -C hw
 ```
 
-> **Note:** Before running the simulation, update the instruction memory initialization file (`memory.txt`) to point to your desired program image and current path.
+### Compile Software
+
+```sh
+make -C sw 
+```
+
 
 ## License
 
