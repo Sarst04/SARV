@@ -2,7 +2,8 @@ module SOC(
 	input wire  clk,
 	input wire  rst,
 	input wire	MSI,
-	input wire  MEI
+	input wire  MEI,
+	input wire  SEI
 );
 	localparam	INSTRUCTION_MEMORY_BASE_ADDR	= 32'h0000_0000;
 	localparam	INSTRUCTION_MEMORY_END_ADDR		= INSTRUCTION_MEMORY_BASE_ADDR + 32'd70000;
@@ -62,7 +63,7 @@ module SOC(
 		.rst(rst),
 
 		.MEI(MEI),
-		.SEI(1'b0),
+		.SEI(SEI),
 		.MTI(MTI),
 		.MSI(MSI),
 

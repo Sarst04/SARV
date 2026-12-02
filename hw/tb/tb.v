@@ -3,13 +3,15 @@ module tb;
     reg clk;
     reg rst;
 	reg MEI;
+	reg SEI;
 	reg MSI;
 
    	SOC soc(
 		.clk(clk),
 		.rst(rst),
 		.MEI(MEI),
-		.MSI(MSI)
+		.MSI(MSI),
+		.SEI(SEI)
 	);
 
     initial begin
@@ -24,7 +26,7 @@ module tb;
 			MEI = 0;
 	 		MSI = 0;
         #20 rst = 0;
-		#2_000_000;
+		#900_000_000;
         $finish;
     end
 	always @(posedge clk) begin
