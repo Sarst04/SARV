@@ -14,11 +14,12 @@ module SOC(
 	localparam	CLINT_BASE_ADDR					= 32'hfff4_0000;
 	localparam	CLINT_END_ADDR					= CLINT_BASE_ADDR + 32'hBFFF;
 
-	
+	localparam	INSTRUCTION_MEMORY_ENABLE_DELAY	= 0;
 	localparam	INSTRUCTION_MEMORY_MIN_DELAY	= 1;
 	localparam	INSTRUCTION_MEMORY_MAX_DELAY	= 4;
-	localparam	ROM_DATA_MIN_DELAY				= 1;
-	localparam	ROM_DATA_MAX_DELAY				= 4;
+	localparam  INSTRUCTION_MEMORY_ALIGN_HANDLE = 1;
+
+	localparam	DATA_MEMORY_ENABLE_DELAY		= 0;
 	localparam	DATA_MEMORY_MIN_DELAY			= 1;
 	localparam	DATA_MEMORY_MAX_DELAY			= 4;
 
@@ -43,8 +44,8 @@ module SOC(
 	wire		MemoryWaitRequest;
 
 	wire		MTI;
-	wire [31:0] mtimeData;   
-	wire [31:0] mtimehData;  
+	wire [31:0] mtimeData;
+	wire [31:0] mtimehData;
 
 
 	wire		dataMemorySelect;
@@ -54,23 +55,23 @@ module SOC(
 	wire		instructionMemorySelect;
 	wire [31:0]	instructionMemoryReadData;
 
-	assign		dataMemorySelect 		= (MemoryAddress >= DATA_MEMORY_BASE_ADDR) & 
+	assign		dataMemorySelect 		= (MemoryAddress >= DATA_MEMORY_BASE_ADDR) &
 										  (MemoryAddress <= DATA_MEMORY_END_ADDR);
 
-	assign		clintSelect 			= (MemoryAddress >= CLINT_BASE_ADDR)  & 
-										  (MemoryAddress <= CLINT_END_ADDR );
+	assign		clintSelect 			= (MemoryAddress >= CLINT_BASE_ADDR) &
+										  (MemoryAddress <= CLINT_END_ADDR);
 
-	assign		instructionMemorySelect	= (MemoryAddress >= INSTRUCTION_MEMORY_BASE_ADDR)  & 
+	assign		instructionMemorySelect	= (MemoryAddress >= INSTRUCTION_MEMORY_BASE_ADDR) &
 										  (MemoryAddress <= INSTRUCTION_MEMORY_END_ADDR);
 
 
-	assign 		MemoryReadData		= (dataMemorySelect 		== 1'b1) ? DataMemoryReadData :
+	assign		MemoryReadData		= (dataMemorySelect 		== 1'b1) ? DataMemoryReadData :
 									  (clintSelect 				== 1'b1) ? clintReadData :
 									  (instructionMemorySelect 	== 1'b1) ? instructionMemoryReadData :
 										32'bz;
 
 	SARV_Core Core(
-    	.clk(clk),
+		.clk(clk),
 		.rst(rst),
 
 		.MEI(MEI),
@@ -97,7 +98,6 @@ module SOC(
 
 		.atomic(atomic),
 		.atomicOpcode(atomicOpcode)
-
 	);
 
 	assign		MemoryWaitRequest	= (dataMemorySelect 		== 1'b1) ? dataMemoryWaitRequest :
@@ -106,11 +106,14 @@ module SOC(
 										1'b0;
 
 	instructionMemoryModel #(
-		INSTRUCTION_MEMORY_END_ADDR - INSTRUCTION_MEMORY_BASE_ADDR,
-		INSTRUCTION_MEMORY_MIN_DELAY, INSTRUCTION_MEMORY_MAX_DELAY,
-		ROM_DATA_MIN_DELAY, ROM_DATA_MAX_DELAY
+		.MEM_SIZE(INSTRUCTION_MEMORY_END_ADDR - INSTRUCTION_MEMORY_BASE_ADDR),
+		.ENABLE_DELAY(INSTRUCTION_MEMORY_ENABLE_DELAY),
+		.MIN_LAT(INSTRUCTION_MEMORY_MIN_DELAY),
+		.MAX_LAT(INSTRUCTION_MEMORY_MAX_DELAY),
+		.INIT_FILE("sim/instruction.hex"),
+		.ENABLE_UNALIGNED_ACCESS(INSTRUCTION_MEMORY_ALIGN_HANDLE)
 	) instructionMem(
-    	.clk(clk),
+		.clk(clk),
 		.rst(rst),
 
 		.readRequestA(instructionMemoryReadRequest),
@@ -129,10 +132,12 @@ module SOC(
 	);
 
 	dataMemoryModel #(
-		DATA_MEMORY_END_ADDR - DATA_MEMORY_BASE_ADDR,
-		DATA_MEMORY_MIN_DELAY, DATA_MEMORY_MAX_DELAY
+		.MEM_SIZE(DATA_MEMORY_END_ADDR - DATA_MEMORY_BASE_ADDR),
+		.ENABLE_DELAY(DATA_MEMORY_ENABLE_DELAY),
+		.MIN_LAT(DATA_MEMORY_MIN_DELAY),
+		.MAX_LAT(DATA_MEMORY_MAX_DELAY)
 	) DataMem(
-    	.clk(clk),
+		.clk(clk),
 		.rst(rst),
 
 		.readRequest(MemoryReadRequest),
@@ -147,7 +152,7 @@ module SOC(
 	);
 
 	clint CLINT(
-    	.clk(clk),
+		.clk(clk),
 		.rst(rst),
 		.readRequest(MemoryReadRequest),
 		.writeRequest(MemoryWriteRequest),

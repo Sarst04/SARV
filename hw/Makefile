@@ -93,7 +93,6 @@ SV_SOURCES := \
 	$(MODELS)/Clint/clint.v \
 	$(MODELS)/Memory/InstructionMemory.v \
 	$(MODELS)/Memory/DataMemory.v \
-	$(MODELS)/Memory/RandomDelay.v \
 	$(MODELS)/SOC.v \
 	\
 	$(TB_DIR)/tb.v
