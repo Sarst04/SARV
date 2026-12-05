@@ -1,7 +1,7 @@
 ////////////////////////////////////////////////////////////////////////////////
 // File      : SARV.v
 // Author(s) : Sayyid Amirreza Sayyid Torabi <sayyidtorabi@gmail.com>
-// Date      : 2026-09-28 (last modified)
+// Date      : 2026-12-05 (last modified)
 // Description:
 //   
 ////////////////////////////////////////////////////////////////////////////////
@@ -631,6 +631,7 @@ module SARV_Core #(
 		.MSI(MSI),
 
 		.stageDEMWValid_C_i(stageDEMWValid),
+		.stallE_C_i(stall_EC),
 		.instCountEn_C_i(instCountEn_C_i),
 		.funct3_C_i(funct3_E_i),
 		.systemInst_C_i(system_C_i),

@@ -21,6 +21,7 @@ module CSR_unit#(
 	input  wire 		systemInst_C_i,
 	input  wire		    instCountEn_C_i,
 	input  wire			stageDEMWValid_C_i,
+	input  wire			stallE_C_i,
 	input  wire	[ 4:0]	pmCounterEn_C_i,
 	input  wire			illegalInstruction_C_i,
 
@@ -334,12 +335,13 @@ module CSR_unit#(
 	);
 
 	assign CSRAddr	=	(PassCSRAddr == 1'b1 ) ? funct12_C_i : 12'b0;
+	wire [11:0] CSRWriteAddr = (PassCSRAddr == 1'b1 && stallE_C_i == 1'b0) ? funct12_C_i : 12'b0;
 	assign CSRData  =	(PassCSRData == 1'b1 ) ? ( (CSRDataSelect == 1'b0 ) ?  rs1Data_C_i  : {27'b0, uimm_C_i} ) : 32'b0;
 
 	CSR_write_unit CSRWriteUnit(
 		.operation(operation),
 		.CSRData(CSRData),
-		.CSRAddr(CSRAddr),
+		.CSRAddr(CSRWriteAddr),
 		.lastData(rdData_C_o),
 		.newData(CSRWtiteData),
 		.mstatusEn(mstatusEn),
