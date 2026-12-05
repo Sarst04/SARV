@@ -1,4 +1,3 @@
-
 ################################################################################
 # File       : Makefile
 # Author     : Sayyid Amirreza Sayyid Torabi
@@ -13,6 +12,7 @@
 ################################################################################
 
 VERILATOR ?= verilator
++SEED     ?= 1
 
 HW_DIR   := $(dir $(abspath $(lastword $(MAKEFILE_LIST))))
 ROOT_DIR := $(abspath $(HW_DIR)/..)
@@ -93,6 +93,7 @@ SV_SOURCES := \
 	$(MODELS)/Clint/clint.v \
 	$(MODELS)/Memory/InstructionMemory.v \
 	$(MODELS)/Memory/DataMemory.v \
+	$(MODELS)/Memory/RandomDelay.v \
 	$(MODELS)/SOC.v \
 	\
 	$(TB_DIR)/tb.v
@@ -130,7 +131,7 @@ $(BIN): $(SV_SOURCES)
 
 run: build
 	@echo "Running SARV simulation..."
-	cd $(ROOT_DIR) && $(BIN)
+	cd $(ROOT_DIR) && $(BIN) +verilator+seed+$(SEED)
 
 lint:
 	$(VERILATOR) $(LINT_FLAGS) $(SV_SOURCES)

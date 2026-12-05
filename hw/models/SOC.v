@@ -14,6 +14,14 @@ module SOC(
 	localparam	CLINT_BASE_ADDR					= 32'hfff4_0000;
 	localparam	CLINT_END_ADDR					= CLINT_BASE_ADDR + 32'hBFFF;
 
+	
+	localparam	INSTRUCTION_MEMORY_MIN_DELAY	= 1;
+	localparam	INSTRUCTION_MEMORY_MAX_DELAY	= 4;
+	localparam	ROM_DATA_MIN_DELAY				= 1;
+	localparam	ROM_DATA_MAX_DELAY				= 4;
+	localparam	DATA_MEMORY_MIN_DELAY			= 1;
+	localparam	DATA_MEMORY_MAX_DELAY			= 4;
+
 
 	wire 		atomic;
 	wire [ 4:0] atomicOpcode;
@@ -22,6 +30,9 @@ module SOC(
 	wire [31:0] instructionMemoryData;
 	wire 		instructionMemoryWaitRequest;
 	wire		instructionMemoryReadRequest;
+	wire		instructionMemoryUnalignedAccess;
+	wire		instructionMemoryDataWaitRequest;
+	wire		dataMemoryWaitRequest;
 
 	wire [ 1:0] MemoryAccessType;
 	wire 		MemoryWriteRequest;
@@ -71,7 +82,7 @@ module SOC(
 		.instructionMemoryReadRequest(instructionMemoryReadRequest),
 		.instructionMemoryData(instructionMemoryData),
 		.instructionMemoryWaitRequest(instructionMemoryWaitRequest),
-		.instructionMemoryUnalignedAccess(1'b0),
+		.instructionMemoryUnalignedAccess(instructionMemoryUnalignedAccess),
 
 		.memoryAddress(MemoryAddress),
 		.memoryWriteData(MemoryWriteData),
@@ -89,7 +100,16 @@ module SOC(
 
 	);
 
-	instructionMemoryModel #(INSTRUCTION_MEMORY_END_ADDR - INSTRUCTION_MEMORY_BASE_ADDR) instructionMem(
+	assign		MemoryWaitRequest	= (dataMemorySelect 		== 1'b1) ? dataMemoryWaitRequest :
+									  (clintSelect 				== 1'b1) ? 1'b0 :
+									  (instructionMemorySelect 	== 1'b1) ? instructionMemoryDataWaitRequest :
+										1'b0;
+
+	instructionMemoryModel #(
+		INSTRUCTION_MEMORY_END_ADDR - INSTRUCTION_MEMORY_BASE_ADDR,
+		INSTRUCTION_MEMORY_MIN_DELAY, INSTRUCTION_MEMORY_MAX_DELAY,
+		ROM_DATA_MIN_DELAY, ROM_DATA_MAX_DELAY
+	) instructionMem(
     	.clk(clk),
 		.rst(rst),
 
@@ -98,15 +118,20 @@ module SOC(
 		.dataOutA(instructionMemoryData),
 		.accessTypeA(2'b10),
 		.waitRequestA(instructionMemoryWaitRequest),
+		.unalignedAccessA(instructionMemoryUnalignedAccess),
 
 		.readRequestB(MemoryReadRequest),
+		.chipSelectB(instructionMemorySelect),
 		.addrB(MemoryAddress - INSTRUCTION_MEMORY_BASE_ADDR),
 		.dataOutB(instructionMemoryReadData),
 		.accessTypeB(MemoryAccessType),
-		.waitRequestB()
+		.waitRequestB(instructionMemoryDataWaitRequest)
 	);
 
-	dataMemoryModel #(DATA_MEMORY_END_ADDR - DATA_MEMORY_BASE_ADDR) DataMem(
+	dataMemoryModel #(
+		DATA_MEMORY_END_ADDR - DATA_MEMORY_BASE_ADDR,
+		DATA_MEMORY_MIN_DELAY, DATA_MEMORY_MAX_DELAY
+	) DataMem(
     	.clk(clk),
 		.rst(rst),
 
@@ -118,7 +143,7 @@ module SOC(
 		.address(MemoryAddress - DATA_MEMORY_BASE_ADDR),
 		.dataIn(MemoryWriteData),
 		.dataOut(DataMemoryReadData),
-		.waitRequest(MemoryWaitRequest)
+		.waitRequest(dataMemoryWaitRequest)
 	);
 
 	clint CLINT(

@@ -1,13 +1,14 @@
 ////////////////////////////////////////////////////////////////////////////////
 // File      : dataMemoryModel.v
 // Author(s) : Sayyid Amirreza Sayyid Torabi <sayyidtorabi@gmail.com>
-// Date      : 2026-06-26 (last modified)
+// Date      : 2026-12-05 (last modified)
 // Description:
-//   
+//
 ////////////////////////////////////////////////////////////////////////////////
 module dataMemoryModel #(
 	parameter MEM_SIZE 	= 1024,
-	parameter DELAY	   	= 0
+	parameter MIN_LAT	= 1,
+	parameter MAX_LAT	= 0
 ) (
 	input wire 			clk,
 	input wire 			rst,
@@ -16,72 +17,31 @@ module dataMemoryModel #(
 	input  wire		   	writeRequest,
 	input  wire [ 1:0] 	accessType,
 	input  wire		   	chipSelect,
-	output reg			waitRequest,
+	output wire			waitRequest,
 
 	input  wire [31:0] 	address,
 	input  wire [31:0] 	dataIn,
 	output reg  [31:0] 	dataOut
 );
-	generate
-		if (DELAY == 0) begin : ZERO_DELAY
-			always @(readRequest, writeRequest, accessType, chipSelect, address, dataIn) begin
-            	waitRequest = 1'b0;
-        	end
-		end else begin : NON_ZERO_DELAY
-			reg [ 3:0] 	counter;
-			reg			countEn;
-			reg			countClear;
-			wire		carryOut;
+	wire readWait;
+	wire writeWait;
+	assign waitRequest = readWait | writeWait;
 
-			always @(posedge clk, posedge rst) begin
-				if (rst) begin
-					counter <= 4'b1111 - DELAY;
-				end else if (countEn) begin
-					counter <= counter + 1'b1;
-				end else if (countClear) begin
-					counter <= 4'b1111 - DELAY;		
-				end
-			end
-			assign carryOut	= &counter;
-	
+	randomDelayModel #(MIN_LAT, MAX_LAT) readLatency (
+		.clk(clk),
+		.rst(rst),
+		.request(readRequest & chipSelect),
+		.address(address),
+		.waitRequest(readWait)
+	);
 
-
-    		localparam IDLE = 1'b0;
-    		localparam WAIT = 1'b1;
-    
-    		reg ps, ns;
-    		always @(posedge clk or posedge rst) begin
-        		if (rst)
-            		ps <= IDLE;
-        		else
-            		ps <= ns;
-    		end
-    
-    		always @(ps, readRequest, writeRequest, chipSelect, carryOut) begin
-		 		ns 		= IDLE;
-        		case (ps)
-            		IDLE:    ns 		= (readRequest && chipSelect) |  (writeRequest && chipSelect)  ? WAIT : IDLE;
-            		WAIT:    ns 		= carryOut ? IDLE : WAIT;
-        		endcase
-    		end
-
-    		always @(ps, readRequest, writeRequest, chipSelect, carryOut) begin
-				waitRequest = 1'b0;
-				countClear  = 1'b0;
-				countEn		= 1'b0;
-        		case (ps)
-            		IDLE: begin
-						countClear 	= 1'b1;
-						waitRequest = ((readRequest && chipSelect) | (writeRequest && chipSelect));
-					end
-            		WAIT: begin  
-						countEn		= 1'b1;
-					waitRequest = carryOut ? 1'b0 : 1'b1;
-					end
-        			endcase
-    		end
-	    end
-	endgenerate
+	randomDelayModel #(MIN_LAT, MAX_LAT) writeLatency (
+		.clk(clk),
+		.rst(rst),
+		.request(writeRequest & chipSelect),
+		.address(address),
+		.waitRequest(writeWait)
+	);
 
 
 	localparam BYTE 			= 2'b00;
@@ -115,7 +75,7 @@ module dataMemoryModel #(
 				memory[i] = 8'b0;
 		end
 		else begin
-			if (writeRequest & chipSelect) begin
+			if (writeRequest & chipSelect & ~waitRequest) begin
 				case (accessType)
 					BYTE : begin
 						memory[address    ] = dataIn[ 7: 0];
