@@ -19,7 +19,7 @@ module multipicationController (
 	localparam MULHU 	= 2'b11;
 	
 
-	always @(mulOpCode) begin
+	always @(*) begin
 		{wordSelect, signA, signB} = 3'b0;
 
 		case (mulOpCode)

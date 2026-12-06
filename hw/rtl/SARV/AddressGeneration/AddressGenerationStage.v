@@ -94,7 +94,7 @@ module addressGeneration_stage #(
 
 	assign  jumpOrBranchFlush_A_o 	= mispredictBranch | mispredictJump;
 
-	always @(nextPC_A_i, PCTargetBranchUnit, PCTargetJumpUnit, mispredictBranch, mispredictJump, changePCSrcBranchUnitTarget, changePCSrcJumpUnitTarget) begin
+	always @(*) begin
 		selectedPC_A_o 		= nextPC_A_i;
 		if (mispredictBranch || mispredictJump) begin
 			if (mispredictBranch)
@@ -109,6 +109,6 @@ module addressGeneration_stage #(
 		end
 	end
 
-	assign	PC_A_o					= (changePCSrc_C_o_A_i	==	1'b0)	?	selectedPC_A_o	:	PCTarget_C_o_A_i;
+	assign	PC_A_o	= (changePCSrc_C_o_A_i	==	1'b0)	?	selectedPC_A_o	:	PCTarget_C_o_A_i;
 
 endmodule

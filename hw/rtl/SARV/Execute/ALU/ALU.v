@@ -146,7 +146,7 @@ module ALU #(
         end
     endgenerate
 
-	always @(srcA, srcB, srcBInv, ALUOpcode, adderResult, carryOut, popCountOut, CTZOut, CLZOut, shifterDataOut, clmulDataOut) begin
+	always @(*) begin
 		// ALU result
 		result  		= 32'b0;	
 	

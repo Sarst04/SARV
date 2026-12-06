@@ -97,7 +97,7 @@ module CSR_write_unit(
 	localparam 	Set	 		=	2'b10;
 	localparam 	Clear	 	=	2'b11;
 
-	always @(operation, CSRData, lastData) begin
+	always @(*) begin
 		newData = 32'b0;
 		case (operation)
 			Write 	: begin
@@ -113,7 +113,7 @@ module CSR_write_unit(
 		endcase
 	end
 
-	always @(operation, CSRData, CSRAddr, lastData) begin
+	always @(*) begin
 		{mstatusEn, medelegEn, midelegEn, mieEn, mtvecEn, mscratchEn, mepcEn, mcauseEn, mtvalEn, mipEn, mcycleEn, mcyclehEn, minstretEn,
 		 minstrethEn, mcountinhibitEn, mcpirateEn, mcpictrlEn, mhpmcounter3En, mhpmcounter4En ,mhpmcounter5En,
 		mhpmcounter6En, mhpmcounter7En, mhpmcounter8En, mhpmcounter9En, sstatusEn, sieEn, stvecEn, sscratchEn, 

@@ -57,7 +57,7 @@ module pipe_manager_unit (
 	wire   	fullPipeStall;
 
 	// ForwardA_E
-	always @(rs1Add_E, rd_M, rd_W, regWrite_M, regWrite_W) begin
+	always @(*) begin
 		if ( ( (rs1Add_E == rd_M) & regWrite_M ) & (rs1Add_E != 5'b0) )
 			forwardA_E_i = 2'b01;
 		else if ( ( (rs1Add_E == rd_W) & regWrite_W ) & (rs1Add_E != 5'b0) )
@@ -67,7 +67,7 @@ module pipe_manager_unit (
 	end
 	
 	// ForwardB_E
-	always @(rs2Add_E, rd_M, rd_W, regWrite_M, regWrite_W) begin
+	always @(*) begin
 		if ( ( (rs2Add_E == rd_M) & regWrite_M) & (rs2Add_E != 5'b0) )
 			forwardB_E_i = 2'b01;
 		else if ( ( (rs2Add_E == rd_W) & regWrite_W) & (rs2Add_E != 5'b0) )

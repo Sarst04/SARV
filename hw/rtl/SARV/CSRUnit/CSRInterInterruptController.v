@@ -60,7 +60,7 @@ module CSR_inter_interrupt_controller(
 	assign  delegated			=  ~irqReadyM & irqReadyS;  
 
 
-	always @(acceptableMInterrupt, acceptableSInterrupt, raiseInterrupt) begin
+	always @(*) begin
 		interruptCause	=	32'b0;
 		if (raiseInterrupt) begin
 			if (acceptableMInterrupt[11])		// MEI
@@ -88,7 +88,7 @@ module CSR_inter_interrupt_controller(
 			ps <= ns;
 	end
 
-	always @(irqReady, ps, stageDEMWValid) begin
+	always @(*) begin
 		ns = ps;
 		case (ps)
 			idle 			:	ns	=	irqReady			?	waitForClean	:	idle;
@@ -98,7 +98,7 @@ module CSR_inter_interrupt_controller(
 		endcase
 	end
 
-	always @(irqReady, ps) begin
+	always @(*) begin
 		coldDownPipe	=	1'b0;
 		raiseInterrupt	=	1'b0;
 		case (ps)

@@ -45,7 +45,7 @@ module CSR_CPI_manager(
 
 
 	reg [23:0] stallMask;
-	always @(CPIRate, enable) begin
+	always @(*) begin
 		stallMask = 24'b0;
 		if (enable) begin
 			case (rate)

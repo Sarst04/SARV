@@ -25,6 +25,7 @@ module tb;
         	rst = 1;
 			MEI = 0;
 	 		MSI = 0;
+			SEI = 0;
         #20 rst = 0;
 		#900_000_000;
         $finish;

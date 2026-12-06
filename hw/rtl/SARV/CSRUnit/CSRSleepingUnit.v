@@ -25,7 +25,7 @@ module CSR_sleeping_unit (
 			PS <= NS;
 	end
 	
-	always @(PS, wfi, irq) begin
+	always @(*) begin
 		NS = PS;
 		case (PS)
 			WORKING : begin
@@ -39,7 +39,7 @@ module CSR_sleeping_unit (
 		endcase
 	end
 
-	always @(PS, irq) begin
+	always @(*) begin
 		stallCore = 1'b0;
 		case (PS)
 			SLEEPING 	: begin

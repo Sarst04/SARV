@@ -28,7 +28,7 @@ module pause_unit(
 			ps <= ns;
 	end
 	
-	always @(ps, pauseReq, carryOut) begin
+	always @(*) begin
 		ns = ps;
 		case (ps)
 			ACTIVE 	: begin
@@ -42,7 +42,7 @@ module pause_unit(
 		endcase
 	end
 
-	always @(ps, pauseReq, carryOut) begin
+	always @(*) begin
 		pauseCore	=	1'b0;
 		countEnable	=	1'b0;
 		case (ps)

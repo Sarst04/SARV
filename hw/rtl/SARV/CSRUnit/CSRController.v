@@ -74,7 +74,7 @@ module CSR_controller(
     assign 		csrReadOnly 		= (csrAddr[11:10] == 2'b11);
 
     reg csrWriteIntent;
-    always @(funct3, rs1Addr) begin
+    always @(*) begin
         csrWriteIntent = 1'b0;
         case (funct3)
             CSRRW:
@@ -96,7 +96,7 @@ module CSR_controller(
     wire   csrWriteAllowed;
     assign csrWriteAllowed 		= !(csrReadOnly & csrWriteIntent);
 
-	always @(funct3, systemInst, funct12, curPriv, csrPrivilegeAllowed, csrWriteAllowed) begin
+	always @(*) begin
 		{operation, PassCSRData, PassCSRAddr, CSRDataSelect, ecall, mret, sret, wfi, changeExeSrc, CSRAccess, illegalCSRAccess} = 
 		{2'b0	  , 1'b0	   , 1'b0		, 1'b0		   , 1'b0 , 1'b0, 1'b0,1'b0, 1'b0		 , 1'b0		, 1'b0				};
         if (systemInst) begin

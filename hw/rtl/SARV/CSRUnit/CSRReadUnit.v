@@ -121,12 +121,7 @@ module CSR_read_unit(
 	localparam	stimecmph		=	12'h15D;
 
 	
-	always @(CSRAddr, mvendoridData, marchidData, mimpidData, mhartidData, mconfigptrData, mstatusData, misaData,
-			 medelegData, midelegData, mieData, mtvecData, mscratchData, mepcData, mcauseData, mtvalData, mipData, 
-			 mcycleData, mcyclehData, minstretData, minstrethData, mhpmcounter3Data, mhpmcounter4Data, mhpmcounter5Data,
-			 mhpmcounter6Data, mhpmcounter7Data, mhpmcounter8Data, mhpmcounter9Data, mcountinhibitData, mcpirateData, 
-			 mcpictrlData, sstatusData, sieData, stvecData, sscratchData, sepcData, scauseData, stvalData, sipData,
-			 stimecmpData, stimecmphData, ucycleData, ucyclehData, utimeData, utimehData, uinstretData, uinstrethData) begin
+	always @(*) begin
 		selectedData = 32'b0;
 		case (CSRAddr) 
 	    	ucycle			: selectedData = ucycleData;

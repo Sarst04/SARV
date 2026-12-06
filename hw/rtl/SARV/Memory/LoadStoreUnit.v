@@ -48,7 +48,7 @@ module load_store_unit(
 	assign  atomic_M_o			=	atomic_M_i;
 	
 
-	always @(memDataOut_M_i,  funct3_M_i, memRead_M_i) begin
+	always @(*) begin
 		memDataOut_M_o	=	32'b0;
 		if (memRead_M_i) begin
 			case (funct3_M_i)

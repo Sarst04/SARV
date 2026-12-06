@@ -56,8 +56,7 @@ module CSR_trap_handler(
     localparam PRIV_S = 2'b01;
     localparam PRIV_M = 2'b11;
 
-	always @(mret, sret, ecall, raiseInterrupt, curPriv, delegated, interruptCause, mstatus, PC_E_o,
-			 PC_A_o, medelegData, illegalInstruction, illegalInstructionData) begin
+	always @(*) begin
 		{cleanPipe, sreturn, mreturn, mcauseEn, mtvalEn, mepcEn, scauseEn, stvalEn, sepcEn, mstatusEn}=
 		{1'b0     ,1'b0    , 1'b0   , 1'b0    , 1'b0   , 1'b0  , 1'b0    , 1'b0   , 1'b0  , 1'b0     };
  		{changePCSrc, mcauseNewData, mtvalNewData, mepcNewData, mstatusNewData, newCurPrivEn, newCurPriv, delegate} =

@@ -204,7 +204,7 @@ module control_unit (
 	localparam MISC_MEM			= 7'b00_011_11;
 
 
-	always @(opcode, funct3, funct5, funct7, funct12, instructionValid) begin
+	always @(*) begin
 		{immExtendSelect, ALUSrcAType, ALUSrcBType  , ALUOpcode, memWrite, memRead, regWrite, jump, branch, writeBackSrcSelect, system, pause, mulEn, mulOpCode, illegalInstruction, atomic} = 
 		{ 3'b000		, 1'b0		 , 1'b0		    , 8'b0	   , 1'b0	 , 1'b0	  , 1'b0	, 1'b0, 1'b0  , 2'b0			  , 1'b0  , 1'b0 , 1'b0 , 2'b0	   , 1'b0     		   , 1'b0  } ;
 

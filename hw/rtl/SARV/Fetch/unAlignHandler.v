@@ -47,7 +47,7 @@ module unalign_handler(
             ps <= ns;
     end
     
-    always @(ps, unAlignFetch_F_i, waitRequest_F_i, fullInst) begin
+    always @(*) begin
         ns = ps;
         case (ps)
             ALIGN : begin
@@ -61,7 +61,7 @@ module unalign_handler(
         endcase
     end
     
-    always @(ps, unAlignFetch_F_i, waitRequest_F_i, fullInst) begin
+    always @(*) begin
         storeLastHalfWord = 1'b0;
         fetchNext         = 1'b0;
         concatenate       = 1'b0;

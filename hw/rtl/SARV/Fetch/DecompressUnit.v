@@ -129,7 +129,7 @@ module decompress_unit(
     reg [4:0]  rs2;
     reg [5:0]  shamt6;
 
-    always @(compressedInst) begin
+    always @(*) begin
         decompressInst   = 32'b0;
         rd_prim_rs2_prim = 5'b0;
         rs1_prim         = 5'b0;

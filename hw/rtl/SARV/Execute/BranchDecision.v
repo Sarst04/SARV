@@ -37,7 +37,7 @@ module branch_decision (
 	);
 
 	
-	always @(eq, gt, lt, branch, branchType) begin
+	always @(*) begin
 		{takeBranch, isSignedComparison} = 2'b0;
 		if (branch) begin
 			case (branchType)

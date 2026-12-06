@@ -79,8 +79,7 @@ module dataMemoryModel #(
 				end
 			end
 
-			assign readWait = readRequestActive &
-			                  (~readPending | (readAddress != address) | (readCount != 8'd0));
+			assign readWait = readRequestActive & (~readPending | (readAddress != address) | (readCount != 8'd0));
 
 		end
 	endgenerate
@@ -129,7 +128,7 @@ module dataMemoryModel #(
 
 	assign waitRequest = readWait | writeWait;
 	
-	always @(readRequest, chipSelect, accessType, address) begin
+	always @(*) begin
 		dataOut = 32'b0;
 
 		if (readRequest & chipSelect) begin
@@ -158,7 +157,7 @@ module dataMemoryModel #(
 	always @(posedge clk, posedge rst) begin
 		if (rst) begin
 			for (i = 0; i < MEM_SIZE; i = i + 1)
-				memory[i] = 8'b0;
+				memory[i] <= 8'b0;
 		end
 		else if (writeRequest & chipSelect & ~waitRequest) begin
 			case (accessType)

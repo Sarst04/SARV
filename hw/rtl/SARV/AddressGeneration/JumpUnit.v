@@ -57,7 +57,7 @@ module jump_unit #(
 				.popData(popData)
 			);
 			assign	topOfRas 	= {popData, 1'b0};
-			always @(returnDetected_F_o_A_i, popData, jumpDetect_E_o_A_i, returnDetected_E_o_A_i, targetMatch_E_o_A_i, PCTarget_E_o_A_i, nextPC_E_o_A_i) begin
+			always @(*) begin
 				{push,  pop, pushData} = 
 				{1'b0, 1'b0, 	31'b0};
 

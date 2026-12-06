@@ -24,7 +24,7 @@ module CSR_traps_pc_generator(
 
     reg [31:0] trapVector;
 
-	always @(mreturn, sreturn, mtvec, mepc, stvec, sepc, delegate, interruptCause) begin
+	always @(*) begin
 		targetPC 	= 32'b0;
 		trapVector 	= 32'b0;
 

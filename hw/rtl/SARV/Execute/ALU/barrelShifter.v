@@ -21,7 +21,7 @@ module barrel_shifter(
 
 	reg [63:0] temp;
 
-	always @(opcode, dataIn, shamt)begin
+	always @(*)begin
 		temp 	= 	'0;
 		dataOut	=	32'b0;
     	case (opcode)

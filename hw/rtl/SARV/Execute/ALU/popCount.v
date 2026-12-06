@@ -10,7 +10,7 @@ module popCount (
     output reg  [31:0] count
 );
 	integer i;
-    always @(in) begin
+    always @(*) begin
 		count	=	32'b0;
 		for ( i=0; i<32; i = i + 1) begin
 			if (in[i] == 1'b1)
