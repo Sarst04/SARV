@@ -656,7 +656,7 @@ module SARV_Core #(
 		.PCTarget_C_o(PCTarget_C_o_A_i)
 	);
 
-	assign PCTarget_E_o_A_i =  	ALUResult_E_o;
+	assign PCTarget_E_o_A_i =  	{ALUResult_E_o[31:1], 1'b0};;
 	assign exeResult_E_o	=	(changeExeSrc_C_o == 1'b0) ? ALUResult_E_o 	  : rdData_C_o;
 
 	register #(117) Memory_Reg (

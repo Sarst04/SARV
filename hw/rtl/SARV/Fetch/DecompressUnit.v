@@ -328,6 +328,9 @@ module decompress_unit(
                             decompressInst[11:7]  = rd_rs1;
                             decompressInst[31:12] = { {15{compressedInst[12]}}, compressedInst[6:2] };
                         end
+                        else begin
+                            decompressInst        = 32'h00000013;
+                        end
                     end
                     
                     C1_ALU_OPS: begin
