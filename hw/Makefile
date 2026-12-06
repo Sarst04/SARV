@@ -18,7 +18,7 @@ HW_DIR   := $(dir $(abspath $(lastword $(MAKEFILE_LIST))))
 ROOT_DIR := $(abspath $(HW_DIR)/..)
 
 TOP      := tb
-BUILD_DIR := $(ROOT_DIR)/build/hw
+BUILD_DIR := $(HW_DIR)/build/hw
 OBJ_DIR  := $(BUILD_DIR)/obj_dir
 BIN      := $(OBJ_DIR)/$(TOP)
 
