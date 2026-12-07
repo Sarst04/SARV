@@ -35,10 +35,10 @@ module addressGeneration_stage #(
 	input  wire [31:0]	PC_F_o_A_i,
 	input  wire [31:0]	nextPC_E_o_A_i,
 
-	output reg  [31:0] 	selectedPC_A_o,
 	output wire [31:0] 	PC_A_o,
 	output wire	[31:0]	topOfRas_A_o_D_i
 );
+	reg  [31:0] selectedPC_A_o;
 
 	wire		changePCSrcBranchUnitTarget;
 	wire		mispredictBranch;

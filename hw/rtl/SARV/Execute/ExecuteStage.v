@@ -26,8 +26,6 @@ module execute_stage  #(
 	input  wire [ 1:0] writeBackSrcSelect_E_i,
 	input  wire [ 2:0] funct3_E_i,
 	input  wire [ 4:0] funct5_E_i,
-	input  wire [ 1:0] forwardA_E_i,
-	input  wire [ 1:0] forwardB_E_i,
 	input  wire		   pause_E_i,
 	input  wire		   predictTaken_E_i,
 	input  wire		   returnDetected_E_i,
@@ -60,8 +58,6 @@ module execute_stage  #(
 	input  wire [31:0] PC_E_i,
 	input  wire [31:0] immExtend_E_i,
 	input  wire [ 4:0] rd_E_i,
-	input  wire [31:0] exeResult_M_o_E_i,
-	input  wire [31:0] writeBackResult_W_o_E_i,
 	output wire [31:0] nextPC_E_o,
 	output wire [31:0] ALUResult_E_o,
 	output wire [31:0] rs2Data_E_o,
@@ -75,21 +71,11 @@ module execute_stage  #(
 	wire [31:0]		rs1Data;
 	wire [31:0]		rs2Data;
 
-	assign			rs1Data				= (forwardA_E_i == 2'b00) ? rs1Data_E_i	:
-										  (forwardA_E_i == 2'b01) ? exeResult_M_o_E_i :
-										  (forwardA_E_i == 2'b10) ? writeBackResult_W_o_E_i : 
-										   32'bx;
-
-	assign			rs2Data				= (forwardB_E_i == 2'b00) ? rs2Data_E_i	:
-										  (forwardB_E_i == 2'b01) ? exeResult_M_o_E_i :
-										  (forwardB_E_i == 2'b10) ? writeBackResult_W_o_E_i : 
-										   32'bx;
-
 	wire [31:0] 	ALUSrcA;
-	assign 	   		ALUSrcA 			= (ALUSrcAType_E_i==0) 	  ? rs1Data 	: PC_E_i;
+	assign 	   		ALUSrcA 			= (ALUSrcAType_E_i==0) 	  ? rs1Data_E_i 	: PC_E_i;
 
 	wire [31:0] 	ALUSrcB;
-	assign 	   		ALUSrcB 			= (ALUSrcBType_E_i==0)    ? rs2Data 	: immExtend_E_i;
+	assign 	   		ALUSrcB 			= (ALUSrcBType_E_i==0)    ? rs2Data_E_i 	: immExtend_E_i;
 	
 	wire 			takeBranch;
 
@@ -108,8 +94,8 @@ module execute_stage  #(
 	);
 
 	branch_decision branchDecision(
-		.srcA(rs1Data),
-		.srcB(rs2Data),
+		.srcA(rs1Data_E_i),
+		.srcB(rs2Data_E_i),
 		.branch(branch_E_i),
 		.branchType(funct3_E_i),
 		.takeBranch(takeBranch)
@@ -137,9 +123,9 @@ module execute_stage  #(
 	assign funct5_E_o				= funct5_E_i;
 	
 	assign nextPC_E_o 				= nextPC_E_i;
-	assign rs2Data_E_o 				= rs2Data;
+	assign rs2Data_E_o 				= rs2Data_E_i;
 	assign rd_E_o      				= rd_E_i;
 
-	assign rs1Data_E_o 				= rs1Data;
+	assign rs1Data_E_o 				= rs1Data_E_i;
 
 endmodule

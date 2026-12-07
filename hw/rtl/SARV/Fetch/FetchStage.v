@@ -43,13 +43,8 @@ module fetch_stage (
 	
 	wire		compressedFlag;  
 	wire [31:0] decompressInstruction;
-	wire [31:0] PCStep;
 
-	assign PCStep				= (compressedFlag == 0)	? 32'd4		  			: 32'd2;
 	assign instruction_F_o 		= (compressedFlag == 0)	? instructionMemoryData	: decompressInstruction;
-
-	wire [31:0]	PCAdderInB;
-	assign	PCAdderInB			= (disablePCAdder_F_i == 0) ? PCStep			: 32'd0;
 
  	return_detector ReturnDetector(
 		.instruction(instruction_F_o),
@@ -86,10 +81,21 @@ module fetch_stage (
 		.decompressInst(decompressInstruction)
 	);
 
-	
-    adder pcAdd (
-        .inA(PC_F_i),
-        .inB(PCAdderInB),
-        .out(nextPC_F_o)
-    );
+	wire [31:0] PCPlus2;
+	wire [31:0] PCPlus4;
+
+	adder pcAddCompressed (
+		.inA(PC_F_i),
+		.inB(32'd2),
+		.out(PCPlus2)
+	);
+
+	adder pcAddNormal (
+		.inA(PC_F_i),
+		.inB(32'd4),
+		.out(PCPlus4)
+	);
+
+	assign nextPC_F_o	=	(disablePCAdder_F_i == 1'b1) ? PC_F_i :
+							(compressedFlag == 1'b0)	? PCPlus4 : PCPlus2;
 endmodule

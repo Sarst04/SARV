@@ -55,7 +55,6 @@ module SARV_Core #(
 	// Data signal
 	wire [31:0]	PCTarget_E_o_A_i;
 	wire [31:0]	PCTarget_C_o_A_i;
-	wire [31:0]	selectedPC_A_o;
 	wire [31:0]	PC_A_o;
 	wire [31:0]	topOfRas_A_o_D_i;
 
@@ -134,8 +133,6 @@ module SARV_Core #(
 	// Execute Stage
 	// Control signal
 	wire		instCountEn_E_i;
-	wire [ 1:0] forwardA_E_i;
-	wire [ 1:0] forwardB_E_i;
 	wire 	    ALUSrcAType_E_i;
 	wire 	    ALUSrcBType_E_i;
 	wire 		branch_E_i;
@@ -331,6 +328,11 @@ module SARV_Core #(
 	wire		multiply;
 	wire		regWrite;
 
+	// Operand forwarding (Decode stage)
+	wire [ 1:0] forwardA_D_i;
+	wire [ 1:0] forwardB_D_i;
+	wire [31:0] forwardDataE_D_i;
+	wire [31:0] forwardDataM_D_i;
 
  	pipe_manager_unit Pipe_Manager(
 		.clk(clk),
@@ -339,9 +341,9 @@ module SARV_Core #(
 		.jumpOrBranchFlush_A_o(jumpOrBranchFlush_A_o),
 		.memRead_E(memRead_E_i),
 		.memWrite_E(memWrite_E_i),
+		.regWrite_E(regWrite_E_i),
 		.mulEn_X1_i(mulEn_X1_i),
 		.regWrite_M(regWrite_M_i),
-		.regWrite_W(regWrite_W_i),
 		.stallPipe_C_o(stallPipe_C_o),
 		.waitRequest_M_o(waitRequest_M_o),
 		.waitRequest_F_o(instMemWaitRequest_F_o),
@@ -367,13 +369,10 @@ module SARV_Core #(
 
 		.rs1Add_D(rs1Addr_D_o),
 		.rs2Add_D(rs2Addr_D_o),
-		.rs1Add_E(rs1Addr_E_i),
-		.rs2Add_E(rs2Addr_E_i),
 		.rd_E(rd_E_i),
 		.rd_M(rd_M_i),
-		.rd_W(rd_W_i),
-		.forwardA_E_i(forwardA_E_i),
-		.forwardB_E_i(forwardB_E_i)
+		.forwardA_D_i(forwardA_D_i),
+		.forwardB_D_i(forwardB_D_i)
 	);
 
 
@@ -404,7 +403,6 @@ module SARV_Core #(
 		.PC_F_o_A_i(PC_F_o),
 		.nextPC_E_o_A_i(nextPC_E_o),
 
-		.selectedPC_A_o(selectedPC_A_o),
 		.PC_A_o(PC_A_o),
 		.topOfRas_A_o_D_i(topOfRas_A_o_D_i)
 	);
@@ -470,6 +468,8 @@ module SARV_Core #(
 		.stageSignalValid_D_i(stageSignalValid_D_i),
 		.predictTaken_D_i(predictTaken_D_i),
 		.returnDetected_D_i(returnDetected_D_i),
+		.forwardA_D_i(forwardA_D_i),
+		.forwardB_D_i(forwardB_D_i),
 
 		.stageSignalValid_D_o(stageSignalValid_D_o),
 		.instCountEn_D_o(instCountEn_D_o),
@@ -500,6 +500,8 @@ module SARV_Core #(
 		.rs1Data_D_i(rs1Data_D_i),
 		.rs2Data_D_i(rs2Data_D_i),
 		.topOfRas_D_i(topOfRas_A_o_D_i),
+		.forwardDataE_D_i(forwardDataE_D_i),
+		.forwardDataM_D_i(forwardDataM_D_i),
 
 		.rs1Data_D_o(rs1Data_D_o),
 		.rs2Data_D_o(rs2Data_D_o),
@@ -563,8 +565,6 @@ module SARV_Core #(
 		.writeBackSrcSelect_E_i(writeBackSrcSelect_E_i),
 		.funct3_E_i(funct3_E_i),
 		.funct5_E_i(funct5_E_i),
-		.forwardA_E_i(forwardA_E_i),
-		.forwardB_E_i(forwardB_E_i),
 		.pause_E_i(pause_E_i),
 		.predictTaken_E_i(predictTaken_E_i),
 		.returnDetected_E_i(returnDetected_E_i),
@@ -596,8 +596,6 @@ module SARV_Core #(
 		.rd_E_i(rd_E_i),
 		.rs1Addr_E_i(rs1Addr_E_i),
 		.rs2Addr_E_i(rs2Addr_E_i),
-		.writeBackResult_W_o_E_i(writeBackResult_W_o),
-		.exeResult_M_o_E_i(exeResult_M_o),
 
 		.nextPC_E_o(nextPC_E_o),
 		.ALUResult_E_o(ALUResult_E_o),
@@ -644,7 +642,7 @@ module SARV_Core #(
 		.illegalInstruction_C_i(illegalInstruction_C_i),
 		
 		.PC_E_o_C_i(PC_E_i),
-		.PC_A_o_C_i(selectedPC_A_o),
+		.PC_F_o_C_i(PC_F_o),
 		.rs1Data_C_i(rs1Data_C_i),
 		.rdAddr_C_i(rd_E_i),
 		.uimm_C_i(rs1Addr_E_i),
@@ -656,8 +654,12 @@ module SARV_Core #(
 		.PCTarget_C_o(PCTarget_C_o_A_i)
 	);
 
-	assign PCTarget_E_o_A_i =  	{ALUResult_E_o[31:1], 1'b0};;
+	assign PCTarget_E_o_A_i =  	{ALUResult_E_o[31:1], 1'b0};
 	assign exeResult_E_o	=	(changeExeSrc_C_o == 1'b0) ? ALUResult_E_o 	  : rdData_C_o;
+
+	// Forward sources for the instruction being decoded
+	assign forwardDataE_D_i	=	exeResult_E_o;			// producer in Execute
+	assign forwardDataM_D_i	=	writeBackResult_S_o;	// producer in Memory (what enters WriteBack_Reg)
 
 	register #(117) Memory_Reg (
         .clk(clk),

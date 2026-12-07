@@ -13,9 +13,9 @@ module pipe_manager_unit (
 	input  wire			jumpOrBranchFlush_A_o,
 	input  wire 		memRead_E,
 	input  wire 		memWrite_E,
+	input  wire			regWrite_E,
 	input  wire			mulEn_X1_i,
 	input  wire			regWrite_M,
-	input  wire			regWrite_W,
 	input  wire			stallPipe_C_o,
 	input  wire			waitRequest_M_o,
 	input  wire			waitRequest_F_o,
@@ -42,38 +42,34 @@ module pipe_manager_unit (
 	// Data signal
 	input  wire [ 4:0] 	rs1Add_D,
 	input  wire [ 4:0] 	rs2Add_D,
-	input  wire [ 4:0] 	rs1Add_E,
-	input  wire [ 4:0] 	rs2Add_E,
 	input  wire [ 4:0] 	rd_E,
 	input  wire [ 4:0] 	rd_M,
-	input  wire [ 4:0] 	rd_W,
-
-	output reg  [ 1:0] 	forwardA_E_i,
-	output reg  [ 1:0] 	forwardB_E_i
+	output reg  [ 1:0] 	forwardA_D_i,
+	output reg  [ 1:0] 	forwardB_D_i
 );
 	wire   	loadWordStall;
 	wire	multiplyStall;	
 	wire    pauseCore;
 	wire   	fullPipeStall;
 
-	// ForwardA_E
+	// ForwardA_D
 	always @(*) begin
-		if ( ( (rs1Add_E == rd_M) & regWrite_M ) & (rs1Add_E != 5'b0) )
-			forwardA_E_i = 2'b01;
-		else if ( ( (rs1Add_E == rd_W) & regWrite_W ) & (rs1Add_E != 5'b0) )
-			forwardA_E_i = 2'b10;
+		if ( ( (rs1Add_D == rd_E) & regWrite_E ) & (rs1Add_D != 5'b0) )
+			forwardA_D_i = 2'b01;
+		else if ( ( (rs1Add_D == rd_M) & regWrite_M ) & (rs1Add_D != 5'b0) )
+			forwardA_D_i = 2'b10;
 		else 
-			forwardA_E_i = 2'b00;
+			forwardA_D_i = 2'b00;
 	end
 	
-	// ForwardB_E
+	// ForwardB_D
 	always @(*) begin
-		if ( ( (rs2Add_E == rd_M) & regWrite_M) & (rs2Add_E != 5'b0) )
-			forwardB_E_i = 2'b01;
-		else if ( ( (rs2Add_E == rd_W) & regWrite_W) & (rs2Add_E != 5'b0) )
-			forwardB_E_i = 2'b10;
+		if ( ( (rs2Add_D == rd_E) & regWrite_E ) & (rs2Add_D != 5'b0) )
+			forwardB_D_i = 2'b01;
+		else if ( ( (rs2Add_D == rd_M) & regWrite_M ) & (rs2Add_D != 5'b0) )
+			forwardB_D_i = 2'b10;
 		else 
-			forwardB_E_i = 2'b00;
+			forwardB_D_i = 2'b00;
 	end
 
 

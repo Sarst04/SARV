@@ -36,7 +36,7 @@ module CSR_trap_handler(
 	input  wire	[31:0]	interruptCause,
 	input  wire	[31:0]	mstatus,
 	input  wire	[31:0]	PC_E_o,
-	input  wire	[31:0]	PC_A_o,
+	input  wire	[31:0]	PC_F_o,
 	input  wire	[31:0]	medelegData,
 	input  wire [31:0]  illegalInstructionData,
 
@@ -113,7 +113,7 @@ module CSR_trap_handler(
 		end else if (raiseInterrupt) begin
 			if (delegated) begin
         		delegate 			= 	1'b1;
-				sepcNewData			=	PC_A_o;
+				sepcNewData			=	PC_F_o;
 				sepcEn				=	1'b1;
 
 				scauseNewData		=	interruptCause;
@@ -138,7 +138,7 @@ module CSR_trap_handler(
 
 			end else begin
         		delegate 			= 	1'b0;
-				mepcNewData			=	PC_A_o;
+				mepcNewData			=	PC_F_o;
 				mepcEn				=	1'b1;
 
 				mcauseNewData		=	interruptCause;

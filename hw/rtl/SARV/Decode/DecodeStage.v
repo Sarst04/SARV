@@ -15,6 +15,8 @@ module decode_stage (
 	input  wire		   stageSignalValid_D_i,
 	input  wire		   predictTaken_D_i,
 	input  wire		   returnDetected_D_i,
+	input  wire [ 1:0] forwardA_D_i,
+	input  wire [ 1:0] forwardB_D_i,
 
 	output wire		   instCountEn_D_o,
 	output wire		   stageSignalValid_D_o,
@@ -46,6 +48,8 @@ module decode_stage (
 	input wire  [31:0] rs1Data_D_i,
 	input wire  [31:0] rs2Data_D_i,
 	input wire  [31:0] topOfRas_D_i,
+	input wire  [31:0] forwardDataE_D_i,
+	input wire  [31:0] forwardDataM_D_i,
 
 
 	output wire [31:0] nextPC_D_o,
@@ -111,7 +115,12 @@ module decode_stage (
 		.immExt(immExtend_D_o)
 	);
 
-	assign rs1Data_D_o 		= rs1Data_D_i;
-	assign rs2Data_D_o 		= rs2Data_D_i;
+	assign rs1Data_D_o 		= (forwardA_D_i == 2'b01) ? forwardDataE_D_i :
+							  (forwardA_D_i == 2'b10) ? forwardDataM_D_i :
+													 	rs1Data_D_i;
+
+	assign rs2Data_D_o 		= (forwardB_D_i == 2'b01) ? forwardDataE_D_i :
+							  (forwardB_D_i == 2'b10) ? forwardDataM_D_i :
+													 	rs2Data_D_i;
 
 endmodule

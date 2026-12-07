@@ -34,7 +34,7 @@ module CSR_unit#(
 	// Data signal
 	input  wire [ 6:0]  instOpcode_C_i,
 	input  wire [31:0]  PC_E_o_C_i,
-	input  wire [31:0]  PC_A_o_C_i,
+	input  wire [31:0]  PC_F_o_C_i,
 	input  wire [31:0]  rs1Data_C_i,
 	input  wire [ 4:0] 	rdAddr_C_i,
 	input  wire [ 4:0] 	uimm_C_i,
@@ -226,7 +226,7 @@ module CSR_unit#(
 		.mstatus(mstatusData),
 
 		.PC_E_o(PC_E_o_C_i),
-		.PC_A_o(PC_A_o_C_i),
+		.PC_F_o(PC_F_o_C_i),
 		.medelegData(medelegData),
 		.mcauseNewData(mcauseIn),
 		.mtvalNewData(mtvalIn),
