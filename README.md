@@ -128,6 +128,8 @@ Supervisor trap and interrupt handling is supported through the corresponding su
 | CoreMark | Pass |
 | unprivilege Custom tests | Pass |
 | M/S/U privilege Custom tests | Pass |
+| riscv-arch-test (RISCOF) | Pass|
+| Random differential testing | Pass |
 
 ## Synthesis Results
 

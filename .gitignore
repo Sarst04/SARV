@@ -8,3 +8,6 @@ sim/*
 coremark/
 
 FreeRTOS/
+
+verification/__pycache__/
+verification/*.pyc

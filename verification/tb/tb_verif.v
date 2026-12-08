@@ -1,19 +1,20 @@
+`timescale 1ns/1ns
 ////////////////////////////////////////////////////////////////////////////////
-// File      : tb_verif.v
-// Author(s) : Sayyid Amirreza Sayyid Torabi <sayyidtorabi@gmail.com>
-// Date      : 2026-12-06 (last modified)
-// Description:
+// tb_verif.v : verification testbench for SARV (used by verification/Makefile)
+//
 //  * UART  : a write to 0x1000_0000 prints the low byte as a character.
 //  * END   : a write to 0x2000_0000 ends the simulation (same as hw/tb/tb.v).
-//  * SIG   : on exit, SIG_WORDS words starting at SIG_BASE are written to the
-//            file given by +sig=<file> (one 8-digit hex word per line), in the
-//            same format Spike's +signature option produces.
+//  * SIG   : on exit, the words in [sig_begin, sig_end) are written to the file
+//            given by +sig=<file> (one 8-digit hex word per line), the same format
+//            Spike's +signature option produces.  Defaults: sig_begin=SIG_BASE,
+//            sig_end=SIG_BASE+SIG_WORDS*4 (used by the random tests); the RISCOF
+//            flow passes +sig_begin=<hex> +sig_end=<hex> taken from the ELF symbols.
 //            The data is captured from the core's data bus (no dependence on
 //            memory-model internals).  Define SIG_FROM_MEM to read it from
 //            soc.DataMem.memory instead.
 //  * +timeout=<ticks> : watchdog (default 20,000,000 ticks); prints TB_TIMEOUT.
 //
-// Keep SIG_BASE/SIG_WORDS in sync with ld/*.ld.
+// Keep SIG_BASE/SIG_WORDS in sync with random_test/*.ld and arch_test/sarv/env/link.ld.
 ////////////////////////////////////////////////////////////////////////////////
 module tb;
 	localparam [31:0] SIG_BASE  = 32'h8000_1000;
@@ -74,26 +75,30 @@ module tb;
 				$display("RW x%0d %08x", soc.Core.rd_W_i, soc.Core.writeBackResult_W_i);
 	`endif
 
-	reg [7:0] sig_mem [0:SIG_WORDS*4-1];
+	// signature capture
+	// Shadow copy of the data RAM, built from committed data-bus writes.
+	localparam [31:0] RAM_BASE  = 32'h8000_0000;
+	localparam        RAM_BYTES = 32'h0002_0000;
+	reg [7:0] ram_shadow [0:RAM_BYTES-1];
 	integer k;
-	initial for (k = 0; k < SIG_WORDS*4; k = k + 1) sig_mem[k] = 8'h00;
+	initial for (k = 0; k < RAM_BYTES; k = k + 1) ram_shadow[k] = 8'h00;
 
 	`ifndef SIG_FROM_MEM
-		wire [31:0] off = soc.MemoryAddress - SIG_BASE;
-		wire        in_sig = (soc.MemoryAddress >= SIG_BASE) && (off < SIG_WORDS*4);
+		wire [31:0] off    = soc.MemoryAddress - RAM_BASE;
+		wire        in_ram = (soc.MemoryAddress >= RAM_BASE) && (off < RAM_BYTES - 4);
 		always @(posedge clk) begin
-			if (wr_fire && in_sig) begin
+			if (wr_fire && in_ram) begin
 				case (soc.MemoryAccessType)
-					2'b00: sig_mem[off] <= soc.MemoryWriteData[7:0];
+					2'b00: ram_shadow[off] <= soc.MemoryWriteData[7:0];
 					2'b01: begin
-						sig_mem[off]   <= soc.MemoryWriteData[7:0];
-						sig_mem[off+1] <= soc.MemoryWriteData[15:8];
+						ram_shadow[off]   <= soc.MemoryWriteData[7:0];
+						ram_shadow[off+1] <= soc.MemoryWriteData[15:8];
 					end
 					2'b10: begin
-						sig_mem[off]   <= soc.MemoryWriteData[7:0];
-						sig_mem[off+1] <= soc.MemoryWriteData[15:8];
-						sig_mem[off+2] <= soc.MemoryWriteData[23:16];
-						sig_mem[off+3] <= soc.MemoryWriteData[31:24];
+						ram_shadow[off]   <= soc.MemoryWriteData[7:0];
+						ram_shadow[off+1] <= soc.MemoryWriteData[15:8];
+						ram_shadow[off+2] <= soc.MemoryWriteData[23:16];
+						ram_shadow[off+3] <= soc.MemoryWriteData[31:24];
 					end
 					default: ;
 				endcase
@@ -101,19 +106,23 @@ module tb;
 		end
 	`endif
 
-	integer fd, w;
-	reg [31:0] v;
+	integer fd;
+	reg [31:0] v, a, sbeg, send;
 	reg [1023:0] sigfile;
 	final begin
 		if ($value$plusargs("sig=%s", sigfile)) begin
+			sbeg = SIG_BASE;
+			if (!$value$plusargs("sig_begin=%h", sbeg)) sbeg = SIG_BASE;
+			if (!$value$plusargs("sig_end=%h", send))   send = sbeg + SIG_WORDS*4;
 			fd = $fopen(sigfile, "w");
-			for (w = 0; w < SIG_WORDS; w = w + 1) begin
-		`ifdef SIG_FROM_MEM
-				v = {soc.DataMem.memory[(SIG_BASE-32'h8000_0000)+w*4+3], soc.DataMem.memory[(SIG_BASE-32'h8000_0000)+w*4+2],
-					soc.DataMem.memory[(SIG_BASE-32'h8000_0000)+w*4+1], soc.DataMem.memory[(SIG_BASE-32'h8000_0000)+w*4]};
-		`else
-				v = {sig_mem[w*4+3], sig_mem[w*4+2], sig_mem[w*4+1], sig_mem[w*4]};
-		`endif
+			for (a = sbeg; a < send; a = a + 4) begin
+			`ifdef SIG_FROM_MEM
+					v = {soc.DataMem.memory[a-RAM_BASE+3], soc.DataMem.memory[a-RAM_BASE+2],
+						soc.DataMem.memory[a-RAM_BASE+1], soc.DataMem.memory[a-RAM_BASE]};
+			`else
+					v = {ram_shadow[a-RAM_BASE+3], ram_shadow[a-RAM_BASE+2],
+						ram_shadow[a-RAM_BASE+1], ram_shadow[a-RAM_BASE]};
+			`endif
 				$fdisplay(fd, "%08x", v);
 			end
 			$fclose(fd);

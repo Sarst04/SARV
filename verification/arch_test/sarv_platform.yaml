@@ -1,0 +1,11 @@
+# riscv-config platform description (only what riscof needs; unprivileged tests do not use it)
+mtime:
+  implemented: true
+  address: 0xfff4bff8
+mtimecmp:
+  implemented: true
+  address: 0xfff44000
+nmi:
+  label: nmi_vector
+reset:
+  label: reset_vector

@@ -1,0 +1,39 @@
+"""Helpers shared by the random-test and arch-test flows (plain Python: no chmod +x needed)."""
+import os
+import subprocess
+
+
+def cpu_jobs():
+    """Parallel jobs: $JOBS if set and non-empty, else the number of CPUs."""
+    v = os.environ.get("JOBS", "").strip()
+    return int(v) if v else (os.cpu_count() or 1)
+
+
+def elf_to_rom_hex(cross, elf, hex_path, sections):
+    """Write the ROM image of `elf` as the $readmemh text the RTL instruction memory loads.
+
+    Uses `objcopy -O binary` (load addresses), so the result does not depend on how a given
+    binutils version prints .data in verilog output.  `sections` e.g. ['.init', '.text'].
+    """
+    os.makedirs(os.path.dirname(os.path.abspath(hex_path)), exist_ok=True)
+    bin_path = os.path.join(os.path.dirname(os.path.abspath(hex_path)), "..", "rom.bin")
+    bin_path = os.path.normpath(bin_path)
+    cmd = [cross + "objcopy", "-O", "binary"]
+    for s in sections:
+        cmd += ["-j", s]
+    subprocess.run(cmd + [elf, bin_path], check=True, capture_output=True)
+    data = open(bin_path, "rb").read()
+    with open(hex_path, "w") as f:
+        f.write("@00000000\n")
+        for i in range(0, len(data), 16):
+            f.write(" ".join("%02X" % b for b in data[i:i + 16]) + "\n")
+
+
+def elf_symbol(cross, elf, name):
+    """Address (hex string) of symbol `name` in `elf`, or None."""
+    out = subprocess.run([cross + "nm", elf], check=True, capture_output=True, text=True).stdout
+    for line in out.splitlines():
+        parts = line.split()
+        if len(parts) == 3 and parts[2] == name:
+            return parts[0]
+    return None
