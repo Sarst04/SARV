@@ -11,3 +11,6 @@ FreeRTOS/
 
 verification/__pycache__/
 verification/*.pyc
+
+
+yosys/
