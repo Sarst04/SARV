@@ -8,19 +8,19 @@ The analysis is based on a post-synthesis netlist generated using **Yosys**, wit
 
 ## Overview
 
-The critical path in SARV is primarily caused by **data hazards handled through the forwarding logic in the pipeline**.
+The current critical path originates from the Execute pipeline register and terminates at the Program Counter (PC) register.
 
-In particular, branch-related dependencies extend the critical path through the comparator and program counter (PC) update logic.
+This path passes through combinational logic responsible for generating the next PC value. It represents a feedback path from the Execute stage to the Fetch stage, where execution results influence subsequent instruction fetching.
 
 ---
 
 ## Combined Critical Path
 
-The worst-case combinational path in the current design is:
+**Execute Pipeline Register → Execute Logic → PC Selection / Update Logic → PC Register**
 
-**Writeback Stage → Forwarding Unit → Comparator → PC Input MUX → PC Register**
+The path delay is determined by the combined propagation delay of the Execute-stage logic and the subsequent PC-generation and selection logic.
 
-This path represents the maximum delay through the pipeline in scenarios involving branch resolution with data dependencies.
+In particular, execution-dependent control-flow decisions can affect the next PC, making the path between these pipeline registers timing-critical.
 
 ---
 
@@ -33,22 +33,5 @@ This path represents the maximum delay through the pipeline in scenarios involvi
 </p>
 
 Detailed module-level design, datapath diagrams, and signal-level descriptions are available in the `docs/` directory.
-
----
-
-
-## Optimization 
-
-- Moving writeback selection logic earlier in the pipeline (MEM stage)
-- Reducing comparator delay
-
-## Optimization Opportunities
-
-Several optimizations can reduce the critical path:
-
-- Moving forward logic earlier in the pipeline (Decode stage)
-- Reducing comparator delay even less than what it is
-
-These changes aim to shorten the combinational logic between pipeline registers and improve overall timing closure.
 
 ---

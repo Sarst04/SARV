@@ -1,4 +1,4 @@
-`timescale 1ns/1ns
+`timescale 1ns/1ps
 module tb;
     reg clk;
     reg rst;
@@ -17,7 +17,7 @@ module tb;
     initial begin
         clk = 0;
         forever begin
-            #1 clk = ~clk;
+            #0.59 clk = ~clk;
         end
     end
 

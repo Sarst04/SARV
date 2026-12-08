@@ -17,6 +17,7 @@ The core is written in Verilog HDL and targets FPGA and ASIC implementations. It
 - [Power Control](docs/clock_throttling.md#clock-throttling)
 - [Branch Prediction](docs/branch_prediction.md#branch-prediction)
 - [Return Address Stack](docs/return_address_stack.md#return-address-stack)
+- [Verification of SARV](verification/README.md)
 
 ## ISA Support
 
@@ -106,9 +107,9 @@ Supervisor trap and interrupt handling is supported through the corresponding su
 
 | Metric | Value |
 | :--- | :--- |
-| CoreMark | 1508.755307 |
-| Frequency | 500 MHz (simulated) |
-| CoreMark/MHz | 3.017510614 |
+| CoreMark | 2555.353466 |
+| Frequency | 850 MHz (simulated) |
+| CoreMark/MHz | 3.01 |
 | Simulation | Gate-level, ideal memory |
 | Flags      | -march=rv32ib_zicond_zmmul_zicsr_zca -mabi=ilp32 -Ofast |
 
@@ -118,7 +119,7 @@ Supervisor trap and interrupt handling is supported through the corresponding su
 
 - A Branch Target Buffer (BTB) with 8 entries (`BRANCH_PREDICTION_ENTRY_INDEX_BITS = 3`).
 - A Return Address Stack (RAS) with 2 entries (`RETURN_ADDRESS_PREDICTION_ENTRY_INDEX_BITS = 1`).
-- `ENABLE_CARRY_LESS_MULTIPLIER = 1`.
+- `ENABLE_CARRY_LESS_MULTIPLIER = 0`.
 - `ENABLE_EMBEDDED_BASE = 0`.
 
 ## Verification
@@ -137,12 +138,18 @@ Supervisor trap and interrupt handling is supported through the corresponding su
 
 | Metric | Value |
 | :--- | :--- |
-| **Total Area** | 38,354.008000 µm² |
-| **Cell Count** | 26,670 |
-| **KGE** | 48.06 kGE |
-| **Sequential Area** | 16,199.4 µm² (42.24%) |
+| **Total Area** | 46,642.302000 µm² |
+| **Cell Count** | 35,240 |
+| **KGE** | 58.4 kGE |
+| **Sequential Area** | 16,406.4 µm² (35.18%) |
 | **Synthesis Tool** | Yosys |
-| **Post-synthesis estimated Fmax** | 550 MHz |
+| **Post-synthesis estimated Fmax** | 850 MHz |
+
+- A Branch Target Buffer (BTB) with 8 entries (`BRANCH_PREDICTION_ENTRY_INDEX_BITS = 3`).
+- A Return Address Stack (RAS) with 2 entries (`RETURN_ADDRESS_PREDICTION_ENTRY_INDEX_BITS = 1`).
+- `ENABLE_CARRY_LESS_MULTIPLIER = 0`.
+- `ENABLE_EMBEDDED_BASE = 0`.
+
 
 <p align="left">
   <img src="docs/assets/asicFinal.webp"
