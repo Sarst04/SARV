@@ -13,6 +13,7 @@
 
 VERILATOR ?= verilator
 +SEED     ?= 1
+THREADS   ?= 1
 
 HW_DIR   := $(dir $(abspath $(lastword $(MAKEFILE_LIST))))
 ROOT_DIR := $(abspath $(HW_DIR)/..)
@@ -98,6 +99,7 @@ SV_SOURCES := \
 	$(TB_DIR)/tb.v
 
 COMMON_FLAGS := \
+	--threads $(THREADS) \
 	--timing \
 	--sv \
 	--top-module $(TOP) \
