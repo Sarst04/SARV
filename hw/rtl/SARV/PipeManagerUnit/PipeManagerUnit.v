@@ -51,6 +51,7 @@ module pipe_manager_unit (
 	wire	multiplyStall;	
 	wire    pauseCore;
 	wire   	fullPipeStall;
+	wire	clearDCold;
 
 	// ForwardA_D
 	always @(*) begin
@@ -73,16 +74,17 @@ module pipe_manager_unit (
 	end
 
 
-	assign  loadWordStall			= memRead_E & ( (rs1Add_D == rd_E) | (rs2Add_D == rd_E) );
-	assign	multiplyStall			= ( (rs1Add_D == rd_E) | (rs2Add_D == rd_E)  ) & mulEn_X1_i;
-	assign 	disablePCAdder_F_i		= coldDownPipe_C_o;
-	assign  pauseCore				= pauseCore_E_o & (~coldDownPipe_C_o);
-	assign  fullPipeStall			= stallPipe_C_o;
-	assign  disableLoadStore_M_i	= stallPipe_C_o ;
-	assign  disableInstLoad_F_i		= stallPipe_C_o;
+	assign loadWordStall			= memRead_E & ( (rs1Add_D == rd_E) | (rs2Add_D == rd_E) );
+	assign multiplyStall			= ( (rs1Add_D == rd_E) | (rs2Add_D == rd_E)  ) & mulEn_X1_i;
+	assign disablePCAdder_F_i		= coldDownPipe_C_o;
+	assign pauseCore				= pauseCore_E_o & (~coldDownPipe_C_o);
+	assign fullPipeStall			= stallPipe_C_o;
+	assign disableLoadStore_M_i		= stallPipe_C_o ;
+	assign disableInstLoad_F_i		= stallPipe_C_o;
+	assign clearDCold				= coldDownPipe_C_o & (~loadWordStall) & (~multiplyStall);
 
 	assign clear_F 					= 1'b0;
-	assign clear_D 					= (jumpOrBranchFlush_A_o | cleanPipe_C_o | coldDownPipe_C_o ) 					& (~fullPipeStall) & (~waitRequest_M_o) & (~waitRequest_F_o);
+	assign clear_D 					= (jumpOrBranchFlush_A_o | cleanPipe_C_o | clearDCold ) 						& (~fullPipeStall) & (~waitRequest_M_o) & (~waitRequest_F_o);
 	assign clear_EC 				= (jumpOrBranchFlush_A_o | cleanPipe_C_o | loadWordStall    | multiplyStall  ) 	& (~fullPipeStall) & (~waitRequest_M_o) & (~waitRequest_F_o);
 	assign clear_MX 				= (pauseCore)																	& (~fullPipeStall) & (~waitRequest_M_o) & (~waitRequest_F_o);
 	assign clear_W 					= 1'b0;

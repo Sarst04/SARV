@@ -194,7 +194,7 @@ module CSR_unit#(
 
 	
 	wire		illegalInstruction;
-	assign		illegalInstruction = illegalInstruction_C_i | illegalCSRAccess;
+	assign		illegalInstruction = (illegalInstruction_C_i | illegalCSRAccess) &	(~stallE_C_i);
 
 	wire [31:0]	illegalInstructionData;
 	assign		illegalInstructionData = {funct12_C_i, uimm_C_i, funct3_C_i, rdAddr_C_i, instOpcode_C_i};
@@ -275,7 +275,7 @@ module CSR_unit#(
 
 	CSR_controller CSRController(
 		.funct3(funct3_C_i),
-		.systemInst(systemInst_C_i),
+		.systemInst(systemInst_C_i & (~stallE_C_i)),
 		.operation(operation),
 		.CSRAccess(CSRAccess),
 		.illegalCSRAccess(illegalCSRAccess),
