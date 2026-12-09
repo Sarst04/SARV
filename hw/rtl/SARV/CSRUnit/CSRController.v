@@ -15,6 +15,7 @@ module CSR_controller(
 	output reg 			PassCSRAddr,
 	output reg			CSRDataSelect,
 	output reg 			ecall,
+	output reg			ebreak,
 	output reg			sret,
 	output reg			mret,
 	output reg			wfi,
@@ -56,6 +57,7 @@ module CSR_controller(
 
 	// System Instructions
 	localparam 	ECALL 			=	12'h0;
+	localparam 	EBREAK 			=	12'h1;
 	localparam 	SRET	 		=	12'h102;
 	localparam 	MRET	 		=	12'h302;
 	localparam 	WFI		 		=	12'h105;
@@ -97,13 +99,16 @@ module CSR_controller(
     assign csrWriteAllowed 		= !(csrReadOnly & csrWriteIntent);
 
 	always @(*) begin
-		{operation, PassCSRData, PassCSRAddr, CSRDataSelect, ecall, mret, sret, wfi, changeExeSrc, CSRAccess, illegalCSRAccess} = 
-		{2'b0	  , 1'b0	   , 1'b0		, 1'b0		   , 1'b0 , 1'b0, 1'b0,1'b0, 1'b0		 , 1'b0		, 1'b0				};
+		{operation, PassCSRData, PassCSRAddr, CSRDataSelect, ecall, mret, sret, wfi, changeExeSrc, CSRAccess, illegalCSRAccess, ebreak} = 
+		{2'b0	  , 1'b0	   , 1'b0		, 1'b0		   , 1'b0 , 1'b0, 1'b0,1'b0, 1'b0		 , 1'b0		, 1'b0			  , 1'b0  };
         if (systemInst) begin
             if (funct3 == SystemInstr) begin
                 case (funct12)
                     ECALL: begin
                         ecall = 1'b1;
+                    end
+                    EBREAK: begin
+                        ebreak = 1'b1;
                     end
                     SRET: begin
                         if ((curPriv == PRIV_S) || (curPriv == PRIV_M)) begin

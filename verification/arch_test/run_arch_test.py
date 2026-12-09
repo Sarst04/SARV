@@ -25,7 +25,7 @@ WORK = BUILD / "work"
 ARCH_DIR = Path(E["ARCH_TEST_DIR"])
 TAG = E.get("ARCH_TEST_TAG", "3.10.0")
 SUITES = E.get("ARCH_SUITES", "I M B C Zicond privilege").split()
-EXCLUDE = E.get("ARCH_EXCLUDE", "div divu rem remu cebreak ebreak").split()
+EXCLUDE = E.get("ARCH_EXCLUDE", "div divu rem remu").split()
 ONLY = E.get("ARCH_ONLY", "").split()
 
 

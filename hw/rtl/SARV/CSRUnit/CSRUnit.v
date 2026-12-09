@@ -167,6 +167,7 @@ module CSR_unit#(
 	wire [ 1:0] operation;
 	wire		CSRDataSelect;
 	wire		ecall;
+	wire		ebreak;
 	wire		mret;
 	wire		sret;
 	wire		wfi;
@@ -203,6 +204,7 @@ module CSR_unit#(
 		.mret(mret),
 		.sret(sret),
 		.ecall(ecall),
+		.ebreak(ebreak),
 		.raiseInterrupt(raiseInterrupt),
 		.curPriv(curPriv),
 		.delegated(delegated),
@@ -238,7 +240,7 @@ module CSR_unit#(
 		.newCurPriv(newCurPriv)
 	);
 
-	assign	systemOrTrapCe	= mret | sret | ecall | raiseInterrupt | illegalInstruction;
+	assign	systemOrTrapCe	= mret | sret | ecall | ebreak | raiseInterrupt | illegalInstruction;
 
 	CSR_inter_interrupt_controller	CSRinterInterruptController (
 		.clk(clk),
@@ -284,6 +286,7 @@ module CSR_unit#(
 		.changeExeSrc(changeExeSrc_C_o),
 		.CSRDataSelect(CSRDataSelect),
 		.ecall(ecall),
+		.ebreak(ebreak),
 		.mret(mret),
 		.sret(sret),
 		.wfi(wfi),

@@ -53,7 +53,7 @@ CROSS     ?= $(shell for p in riscv32-unknown-elf- riscv64-unknown-elf- riscv-no
 ARCH_TEST_DIR ?= $(BUILD)/riscv-arch-test
 ARCH_TEST_TAG ?= 3.10.0
 ARCH_SUITES   ?= I M B C Zicond privilege
-ARCH_EXCLUDE  ?= div divu rem remu cebreak ebreak
+ARCH_EXCLUDE  ?= div divu rem remu 
 
 RTL_SRCS := $(shell find $(ROOT)/hw/rtl $(ROOT)/hw/models -name '*.v' 2>/dev/null | sort)
 TB_SRC   := $(VER_DIR)/tb/tb_verif.v

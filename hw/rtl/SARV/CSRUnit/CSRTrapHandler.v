@@ -10,6 +10,7 @@ module CSR_trap_handler(
 	input  wire 		mret,
 	input  wire 		sret,
 	input  wire			ecall,
+	input  wire			ebreak,
 	input  wire			raiseInterrupt,
 	input  wire	[ 1:0]  curPriv,
 	input  wire			delegated,
@@ -264,5 +265,51 @@ module CSR_trap_handler(
                 newCurPrivEn 		= 1'b1;
             end
         end
+		else if (ebreak) begin
+			changePCSrc = 1'b1;
+			cleanPipe   = 1'b1;
+			if (((curPriv == PRIV_U) || (curPriv == PRIV_S)) && medelegData[3]) begin // delegated to S
+				delegate 			= 1'b1;
+
+				sepcNewData 		= PC_E_o;
+				sepcEn      		= 1'b1;
+
+				scauseNewData 		= 32'd3;
+				scauseEn      		= 1'b1;
+
+				stvalNewData 		= PC_E_o;
+				stvalEn      		= 1'b1;
+
+				mstatusNewData    	= mstatus;
+				mstatusNewData[5] 	= mstatus[1];			// SPIE <- SIE
+				mstatusNewData[1] 	= 1'b0;					// SIE  <- 0
+				mstatusNewData[8] 	= (curPriv == PRIV_S);	// SPP
+				mstatusEn 			= 1'b1;
+
+				newCurPriv   		= PRIV_S;
+				newCurPrivEn 		= 1'b1;
+			end
+			else begin
+				delegate 			= 1'b0;
+
+				mepcNewData 		= PC_E_o;
+				mepcEn      		= 1'b1;
+
+				mcauseNewData 		= 32'd3;
+				mcauseEn      		= 1'b1;
+
+				mtvalNewData 		= PC_E_o;
+				mtvalEn      		= 1'b1;
+
+				mstatusNewData 		= mstatus;
+				mstatusNewData[7]   = mstatus[3];			// MPIE <- MIE
+				mstatusNewData[3]   = 1'b0;					// MIE  <- 0
+				mstatusNewData[12:11] = curPriv;			// MPP
+				mstatusEn 			= 1'b1;
+
+				newCurPriv   		= PRIV_M;
+				newCurPrivEn 		= 1'b1;
+			end
+		end
 	end
 endmodule
