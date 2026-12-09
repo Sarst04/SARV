@@ -13,7 +13,7 @@ logger = logging.getLogger()
 
 class spike(pluginTemplate):
     __model__ = "spike"
-    __version__ = "1.8"
+    __version__ = "1.0"
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -25,7 +25,8 @@ class spike(pluginTemplate):
         self.cross = os.environ.get('CROSS') or config.get('cross', 'riscv32-unknown-elf-')
         self.spike = os.environ.get('SPIKE') or config.get('spike', 'spike')
         self.isa = os.environ.get('SPIKE_ISA') or config.get(
-            'isa', 'rv32imac_zicsr_zba_zbb_zbc_zbs_zicond_zca_zcb')
+            'isa', 'rv32imac_zicsr_zba_zbb_zbc_zbs_zicond_zca_zcb_zicclsm')
+        self.extra_args = os.environ.get('SPIKE_ARGS', '')      # e.g. --misaligned for older Spike builds
         self.num_jobs = str(os.environ.get('JOBS') or config.get('jobs', 1))
         self.pluginpath = os.path.abspath(config['pluginpath'])
         self.isa_spec = os.path.abspath(config['ispec'])
@@ -61,8 +62,8 @@ class spike(pluginTemplate):
             macros = ' -D' + " -D".join(entry['macros'])
             cmd = self.compile_cmd.format(entry['isa'].lower(), test, elf, macros)
             if self.target_run:
-                run = '{0} --isa={1} +signature={2} +signature-granularity=4 {3}'.format(
-                    self.spike, self.isa, sig_file, elf)
+                run = '{0} --isa={1} {2} +signature={3} +signature-granularity=4 {4}'.format(
+                    self.spike, self.isa, self.extra_args, sig_file, elf)
             else:
                 run = 'echo "NO RUN"'
             # RISCOF aborts if a signature file is missing: leave an empty one when compile/run fails

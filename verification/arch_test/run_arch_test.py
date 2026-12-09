@@ -24,27 +24,34 @@ BUILD = Path(E["BUILD_DIR"]) / "arch_test"
 WORK = BUILD / "work"
 ARCH_DIR = Path(E["ARCH_TEST_DIR"])
 TAG = E.get("ARCH_TEST_TAG", "3.10.0")
-SUITES = E.get("ARCH_SUITES", "I M B C Zicond").split()
-EXCLUDE = E.get("ARCH_EXCLUDE", "div divu rem remu").split()
+SUITES = E.get("ARCH_SUITES", "I M B C Zicond privilege").split()
+EXCLUDE = E.get("ARCH_EXCLUDE", "div divu rem remu cebreak ebreak").split()
 ONLY = E.get("ARCH_ONLY", "").split()
 
 
 def sh(cmd, log=None, cwd=HERE):
-    """Run a command, optionally capturing everything into a log file; returns the exit status."""
     if log:
         with open(log, "w") as f:
-            return subprocess.run(cmd, cwd=cwd, stdout=f, stderr=subprocess.STDOUT).returncode
-    return subprocess.run(cmd, cwd=cwd).returncode
+            return subprocess.run(cmd, cwd=cwd, stdin=lib.NOSTDIN, stdout=f, stderr=subprocess.STDOUT).returncode
+    return subprocess.run(cmd, cwd=cwd, stdin=lib.NOSTDIN).returncode
+
+
+def spike_supports(spike, isa):
+    try:
+        r = subprocess.run([spike, "--isa=" + isa, "/nonexistent.elf"], stdin=lib.NOSTDIN,
+                           capture_output=True, text=True, timeout=20)
+    except (OSError, subprocess.TimeoutExpired):
+        return True     # cannot tell: let the real run report the problem
+    return "unsupported extension" not in r.stdout + r.stderr and "bad --isa" not in r.stdout + r.stderr
 
 
 def select_tests(src, dst):
-    """Keep the selected suites, drop excluded tests; write the filtered list for `riscof run`."""
     tests = yaml.safe_load(open(src))
     kept = {}
     for path, entry in tests.items():
         suite = path.split("/rv32i_m/")[1].split("/")[0]
         name = os.path.basename(path)
-        base = re.sub(r"-\d+\.S$", "", name)
+        base = re.sub(r"(-\d+)?\.S$", "", name)
         if (SUITES and suite not in SUITES) or base in EXCLUDE or name in EXCLUDE or (ONLY and base not in ONLY):
             continue
         kept[path] = entry
@@ -62,7 +69,6 @@ def tail(path, n=12):
 
 
 def summarize(log):
-    """riscof exits 0 even when tests fail, so parse its table.  Returns the process exit status."""
     text = re.sub(r"\x1b\[[0-9;]*m", "", open(log, errors="replace").read())
     res = []
     for line in text.splitlines():
@@ -84,7 +90,7 @@ def summarize(log):
     for s, (ok, bad) in per.items():
         print("  %-8s %3d passed, %d failed" % (s, ok, bad))
 
-    nosig = []  # RTL/Spike produced no signature at all: a build/run error with one common cause, report once
+    nosig = []  # RTL/Spike produced no signature at all
     for p in failed:
         suite, name = suite_of(p), os.path.basename(p)
         d = WORK / suite / "src" / name
@@ -127,6 +133,7 @@ def summarize(log):
 
 
 def main():
+    lib.protect_terminal()
     if not shutil.which("riscof"):
         print("riscof not found: pip install riscof")
         return 1
@@ -139,7 +146,11 @@ def main():
     suite = str(ARCH_DIR / "riscv-test-suite" / "rv32i_m")
     envdir = str(ARCH_DIR / "riscv-test-suite" / "env")
 
-    os.environ.setdefault("SPIKE_ISA", "rv32imac_zicsr_zba_zbb_zbc_zbs_zicond_zca_zcb")
+    isa = os.environ.setdefault("SPIKE_ISA", "rv32imac_zicsr_zba_zbb_zbc_zbs_zicond_zca_zcb_zicclsm")
+    if "zicclsm" in isa and not spike_supports(E["SPIKE"], isa):
+        os.environ["SPIKE_ISA"] = isa.replace("_zicclsm", "")
+        os.environ.setdefault("SPIKE_ARGS", "--misaligned")
+        print("arch-test: this Spike does not know Zicclsm; using --misaligned instead", flush=True)
     os.environ["JOBS"] = str(lib.cpu_jobs())
 
     shutil.rmtree(WORK, ignore_errors=True)
@@ -157,7 +168,7 @@ def main():
     with open(BUILD / "run.log", "w") as logf:
         proc = subprocess.Popen(["riscof", "run", "--config", "config.ini", "--suite", suite, "--env", envdir,
                                  "--work-dir", str(WORK), "--testfile", str(BUILD / "test_list.yaml"),
-                                 "--no-browser", "--no-clean"], cwd=HERE, stdout=logf, stderr=subprocess.STDOUT)
+                                 "--no-browser", "--no-clean"], cwd=HERE, stdin=lib.NOSTDIN, stdout=logf, stderr=subprocess.STDOUT)
         last = -1
         while proc.poll() is None:
             time.sleep(5)

@@ -8,7 +8,6 @@ import os
 import shutil
 import subprocess
 import sys
-import atexit
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
@@ -46,7 +45,7 @@ def run_seed(seed):
     cc = [CROSS + "gcc", "-march=" + ISA, "-mabi=ilp32", "-nostdlib", "-nostartfiles"]
     for name, ld in (("dut", "dut.ld"), ("spike", "spike.ld")):
         r = subprocess.run(cc + ["-T", str(HERE / ld), "test.S", "-o", name + ".elf"],
-                           cwd=d, capture_output=True, text=True)
+                           cwd=d, capture_output=True, text=True, stdin=lib.NOSTDIN)
         if r.returncode:
             (d / "asm.err").write_text(r.stderr)
             return ERROR, ["seed%d: assemble error (see %s/asm.err)" % (seed, d)]
@@ -56,7 +55,7 @@ def run_seed(seed):
         with open(d / "spike.out", "w") as f:
             subprocess.run([SPIKE, "--isa=" + ISA, "-m0x80000000:0x20000", "--pc=0x80010000",
                             "+signature=spike_sig.txt", "+signature-granularity=4", "spike.elf"],
-                           cwd=d, stdout=f, stderr=subprocess.STDOUT, timeout=60)
+                           cwd=d, stdin=lib.NOSTDIN, stdout=f, stderr=subprocess.STDOUT, timeout=60)
     except subprocess.TimeoutExpired:
         pass
     spike = read_words(d / "spike_sig.txt")
@@ -66,7 +65,7 @@ def run_seed(seed):
     try:
         with open(d / "dut.out", "w") as f:
             subprocess.run([TB, "+sig=dut_sig.txt", "+timeout=%d" % SIM_TICKS],
-                           cwd=d, stdout=f, stderr=subprocess.STDOUT, timeout=DUT_TIMEOUT)
+                           cwd=d, stdin=lib.NOSTDIN, stdout=f, stderr=subprocess.STDOUT, timeout=DUT_TIMEOUT)
     except subprocess.TimeoutExpired:
         return ERROR, ["seed%d: RTL simulation exceeded %ds (see %s/dut.out)" % (seed, DUT_TIMEOUT, d)]
     if "TB_TIMEOUT" in (d / "dut.out").read_text(errors="replace"):
@@ -86,6 +85,7 @@ def run_seed(seed):
 
 
 def main():
+    lib.protect_terminal()
     seeds = list(range(SEED0, SEED0 + SEEDS))
     counts = {PASS: 0, MISMATCH: 0, ERROR: 0}
     bad = []
@@ -113,8 +113,4 @@ def main():
 
 
 if __name__ == "__main__":
-    try:
-        sys.exit(main())
-    finally:
-        if sys.stdin.isatty():
-            os.system("stty sane")
+    sys.exit(main())

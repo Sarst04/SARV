@@ -1,10 +1,11 @@
 """Helpers shared by the random-test and arch-test flows (plain Python: no chmod +x needed)."""
+import atexit
 import os
 import subprocess
+import sys
 
 
 def cpu_jobs():
-    """Parallel jobs: $JOBS if set and non-empty, else the number of CPUs."""
     v = os.environ.get("JOBS", "").strip()
     return int(v) if v else (os.cpu_count() or 1)
 
@@ -37,3 +38,22 @@ def elf_symbol(cross, elf, name):
         if len(parts) == 3 and parts[2] == name:
             return parts[0]
     return None
+
+
+def protect_terminal():
+    try:
+        import termios
+        fd = sys.stdin.fileno()
+        saved = termios.tcgetattr(fd)
+    except Exception:           # not a terminal (CI, redirected stdin), or no termios
+        return
+
+    def restore():
+        try:
+            termios.tcsetattr(fd, termios.TCSADRAIN, saved)
+        except Exception:
+            pass
+    atexit.register(restore)
+
+# pass as `stdin=lib.NOSTDIN` to every subprocess call: children must never see the terminal
+NOSTDIN = subprocess.DEVNULL

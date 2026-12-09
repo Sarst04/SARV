@@ -1,4 +1,4 @@
-# riscv-config ISA description of SARV
+# riscv-config ISA description of SARV (RV32I + M(ul only) + A(Zaamo/Zalrsc) + C + Zca/Zcb + B-subset + Zicond).
 # This string drives which riscv-arch-test tests are selected (regex match on the ISA string).
 hart_ids: [0]
 hart0:

@@ -26,10 +26,10 @@ def main():
     try:
         with open("sim.log", "w") as f:
             subprocess.run([tb, "+sig=" + sig, "+sig_begin=" + beg, "+sig_end=" + end, "+timeout=" + ticks],
-                           stdout=f, stderr=subprocess.STDOUT, timeout=600)
+                           stdin=lib.NOSTDIN, stdout=f, stderr=subprocess.STDOUT, timeout=600)
     except subprocess.TimeoutExpired:
         print("RTL simulation exceeded the 600 s wall-clock limit", file=sys.stderr)
-    # RISCOF aborts the whole run if a signature is missing: always leave one (a short/wrong one just fails the test)
+    # RISCOF aborts the whole run if a signature is missing
     if not os.path.exists(sig):
         Path(sig).touch()
     if "TB_TIMEOUT" in Path("sim.log").read_text(errors="replace"):

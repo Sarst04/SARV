@@ -51,6 +51,7 @@ module tb;
 		$finish;
 	end
 
+	// ---- committed data-bus writes (same qualification as hw/tb/tb.v) --------
 	wire wr_fire = soc.MemoryWriteRequest && !soc.Core.stall_MX;
 
 	always @(posedge clk) begin
@@ -62,20 +63,20 @@ module tb;
 		end
 	end
 
-	`ifdef TB_TRACE
-		// debug: print every committed data-bus write (build with VFLAGS=+define+TB_TRACE)
-		always @(posedge clk)
-			if (wr_fire) $display("WR %0t addr=%08x data=%08x type=%0d", $time, soc.MemoryAddress, soc.MemoryWriteData, soc.MemoryAccessType);
-	`endif
+`ifdef TB_TRACE
+	// debug: print every committed data-bus write (build with VFLAGS=+define+TB_TRACE)
+	always @(posedge clk)
+		if (wr_fire) $display("WR %0t addr=%08x data=%08x type=%0d", $time, soc.MemoryAddress, soc.MemoryWriteData, soc.MemoryAccessType);
+`endif
 
-	`ifdef TB_TRACE_REGS
-		// debug: print every register write at write-back (build with VFLAGS=+define+TB_TRACE_REGS)
-		always @(posedge clk)
-			if (soc.Core.regWrite_W_i && !soc.Core.stall_W && soc.Core.rd_W_i != 5'd0)
-				$display("RW x%0d %08x", soc.Core.rd_W_i, soc.Core.writeBackResult_W_i);
-	`endif
+`ifdef TB_TRACE_REGS
+	// debug: print every register write at write-back (build with VFLAGS=+define+TB_TRACE_REGS)
+	always @(posedge clk)
+		if (soc.Core.regWrite_W_i && !soc.Core.stall_W && soc.Core.rd_W_i != 5'd0)
+			$display("RW x%0d %08x", soc.Core.rd_W_i, soc.Core.writeBackResult_W_i);
+`endif
 
-	// signature capture
+	// ---- signature capture ----------------------------------------------------
 	// Shadow copy of the data RAM, built from committed data-bus writes.
 	localparam [31:0] RAM_BASE  = 32'h8000_0000;
 	localparam        RAM_BYTES = 32'h0002_0000;
@@ -83,28 +84,28 @@ module tb;
 	integer k;
 	initial for (k = 0; k < RAM_BYTES; k = k + 1) ram_shadow[k] = 8'h00;
 
-	`ifndef SIG_FROM_MEM
-		wire [31:0] off    = soc.MemoryAddress - RAM_BASE;
-		wire        in_ram = (soc.MemoryAddress >= RAM_BASE) && (off < RAM_BYTES - 4);
-		always @(posedge clk) begin
-			if (wr_fire && in_ram) begin
-				case (soc.MemoryAccessType)
-					2'b00: ram_shadow[off] <= soc.MemoryWriteData[7:0];
-					2'b01: begin
-						ram_shadow[off]   <= soc.MemoryWriteData[7:0];
-						ram_shadow[off+1] <= soc.MemoryWriteData[15:8];
-					end
-					2'b10: begin
-						ram_shadow[off]   <= soc.MemoryWriteData[7:0];
-						ram_shadow[off+1] <= soc.MemoryWriteData[15:8];
-						ram_shadow[off+2] <= soc.MemoryWriteData[23:16];
-						ram_shadow[off+3] <= soc.MemoryWriteData[31:24];
-					end
-					default: ;
-				endcase
-			end
+`ifndef SIG_FROM_MEM
+	wire [31:0] off    = soc.MemoryAddress - RAM_BASE;
+	wire        in_ram = (soc.MemoryAddress >= RAM_BASE) && (off < RAM_BYTES - 4);
+	always @(posedge clk) begin
+		if (wr_fire && in_ram) begin
+			case (soc.MemoryAccessType)
+				2'b00: ram_shadow[off] <= soc.MemoryWriteData[7:0];
+				2'b01: begin
+					ram_shadow[off]   <= soc.MemoryWriteData[7:0];
+					ram_shadow[off+1] <= soc.MemoryWriteData[15:8];
+				end
+				2'b10: begin
+					ram_shadow[off]   <= soc.MemoryWriteData[7:0];
+					ram_shadow[off+1] <= soc.MemoryWriteData[15:8];
+					ram_shadow[off+2] <= soc.MemoryWriteData[23:16];
+					ram_shadow[off+3] <= soc.MemoryWriteData[31:24];
+				end
+				default: ;
+			endcase
 		end
-	`endif
+	end
+`endif
 
 	integer fd;
 	reg [31:0] v, a, sbeg, send;
@@ -116,13 +117,13 @@ module tb;
 			if (!$value$plusargs("sig_end=%h", send))   send = sbeg + SIG_WORDS*4;
 			fd = $fopen(sigfile, "w");
 			for (a = sbeg; a < send; a = a + 4) begin
-			`ifdef SIG_FROM_MEM
-					v = {soc.DataMem.memory[a-RAM_BASE+3], soc.DataMem.memory[a-RAM_BASE+2],
-						soc.DataMem.memory[a-RAM_BASE+1], soc.DataMem.memory[a-RAM_BASE]};
-			`else
-					v = {ram_shadow[a-RAM_BASE+3], ram_shadow[a-RAM_BASE+2],
-						ram_shadow[a-RAM_BASE+1], ram_shadow[a-RAM_BASE]};
-			`endif
+`ifdef SIG_FROM_MEM
+				v = {soc.DataMem.memory[a-RAM_BASE+3], soc.DataMem.memory[a-RAM_BASE+2],
+				     soc.DataMem.memory[a-RAM_BASE+1], soc.DataMem.memory[a-RAM_BASE]};
+`else
+				v = {ram_shadow[a-RAM_BASE+3], ram_shadow[a-RAM_BASE+2],
+				     ram_shadow[a-RAM_BASE+1], ram_shadow[a-RAM_BASE]};
+`endif
 				$fdisplay(fd, "%08x", v);
 			end
 			$fclose(fd);

@@ -5,7 +5,7 @@
 #   make arch-test    riscv-arch-test via RISCOF: RTL vs Spike, per-instruction conformance
 #   make build        only build the RTL simulator
 #   make check-tools  verify verilator / RISC-V gcc / spike / python3 are available
-#   make clean        remove verification/build/
+#   make clean        remove <repo>/build/verification (+ __pycache__ and ':Zone.Identifier' leftovers)
 #
 # Options, e.g.  make random SEEDS=1000 NINSTR=500 NOCSR=1 JOBS=8
 #   SEEDS=200 SEED0=1     number of random programs / first seed
@@ -24,9 +24,9 @@
 # arch-test only:
 #   ARCH_TEST_DIR=<dir>   existing riscv-arch-test 3.x checkout (default: cloned into <build>/riscv-arch-test)
 #   ARCH_TEST_TAG=3.10.0  tag cloned when ARCH_TEST_DIR does not exist
-#   ARCH_SUITES="I M B C Zicond"   rv32i_m suites to run ("" = everything RISCOF selects: also A, pmp32, privilege)
-#   ARCH_EXCLUDE="div divu rem remu cebreak"   skipped tests: SARV has no divider, and EBREAK is not implemented
-#                         as a breakpoint exception (it raises 'illegal instruction'); remove cebreak to see that
+#   ARCH_SUITES="I M B C Zicond privilege"   rv32i_m suites to run ("" = everything RISCOF selects: also A, pmp32)
+#   ARCH_EXCLUDE="div divu rem remu cebreak ebreak"   skipped tests: SARV has no divider, and EBREAK/C.EBREAK are not
+#                         implemented as a breakpoint exception (they raise 'illegal instruction'); remove them to see that
 #   ARCH_ONLY="clui add"  run only these tests (base names), e.g. to re-run failures
 ################################################################################
 SHELL := /bin/bash
@@ -52,8 +52,8 @@ CROSS     ?= $(shell for p in riscv32-unknown-elf- riscv64-unknown-elf- riscv-no
 
 ARCH_TEST_DIR ?= $(BUILD)/riscv-arch-test
 ARCH_TEST_TAG ?= 3.10.0
-ARCH_SUITES   ?= I M B C Zicond
-ARCH_EXCLUDE  ?= div divu rem remu cebreak
+ARCH_SUITES   ?= I M B C Zicond privilege
+ARCH_EXCLUDE  ?= div divu rem remu cebreak ebreak
 
 RTL_SRCS := $(shell find $(ROOT)/hw/rtl $(ROOT)/hw/models -name '*.v' 2>/dev/null | sort)
 TB_SRC   := $(VER_DIR)/tb/tb_verif.v
@@ -97,7 +97,7 @@ check-tools:
 	command -v $(PYTHON) >/dev/null || { echo "MISSING: $(PYTHON)"; ok=0; }; \
 	[ $$ok = 1 ] && echo "tools OK: verilator=$$($(VERILATOR) --version | cut -d' ' -f1-2)  cross=$(CROSS)  spike=$$(command -v $(SPIKE))" || exit 1
 
-# ---- simulators ---------------------------------------------------------------
+# simulators
 $(SOC_FAST): $(ROOT)/hw/models/SOC.v
 	@mkdir -p $(OBJ)
 	tr -d '\r' < $< | sed -E 's/(MIN_DELAY[[:space:]]*=[[:space:]]*)[0-9]+/\11/; s/(MAX_DELAY[[:space:]]*=[[:space:]]*)[0-9]+/\10/' > $@
