@@ -10,7 +10,7 @@ This document serves as the central hub for performance, ABI, and microarchitect
 
 To evaluate the trade-offs between a 32-register register file and a 16-register register file in embedded targets, the SARV core was benchmarked under both the standard **ILP32** (`x0`–`x31`) and embedded **ILP32E** (`x0`–`x15`) Application Binary Interfaces.
 
-- [Detailed ABI Comparisons](abi_comparisons.md#abi-comparisons-ilp32-vs-ilp32e)
+- [Detailed ABI Comparisons](abi_comparisons.md#abi-comparison-ilp32-vs-ilp32e)
 
 ---
 
