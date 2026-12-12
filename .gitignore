@@ -14,3 +14,6 @@ verification/*.pyc
 
 
 yosys/
+
+website/
+.venv-docs/
