@@ -10,7 +10,7 @@ module CSR_sleeping_unit (
 	input  wire			rst,
 
 	input  wire 		wfi,
-	input  wire 		irq,
+	input  wire 		wakeUp,
 
 	output reg 			stallCore
 );
@@ -33,7 +33,7 @@ module CSR_sleeping_unit (
 					NS = SLEEPING;
 			end
 			SLEEPING : begin
-				if (irq)
+				if (wakeUp)
 					NS = WORKING;
 			end
 		endcase
@@ -43,7 +43,7 @@ module CSR_sleeping_unit (
 		stallCore = 1'b0;
 		case (PS)
 			SLEEPING 	: begin
-				if (!irq)
+				if (!wakeUp)
 					stallCore = 1'b1;
 			end
 			default: ;

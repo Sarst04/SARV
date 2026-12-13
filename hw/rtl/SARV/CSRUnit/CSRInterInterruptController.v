@@ -18,7 +18,7 @@ module CSR_inter_interrupt_controller(
 
 	output reg			coldDownPipe,
 	output reg			raiseInterrupt,
-	output wire			irqReady,
+	output wire			wakeUp,
 	output wire			delegated,
 
 	input wire [31:0]	mip,
@@ -36,6 +36,8 @@ module CSR_inter_interrupt_controller(
 	wire		[31:0]	acceptableMInterrupt;
 	wire		[31:0]	acceptableSInterrupt;
 
+	wire				irqReady;			
+
 	assign 	acceptableMInterrupt 	= 	mip & mie & ~midelegData;
 	assign  acceptableSInterrupt	=	sip & sie & midelegData;
 
@@ -52,6 +54,8 @@ module CSR_inter_interrupt_controller(
 
 	wire 	irqReadyM;
 	wire 	irqReadyS;
+
+	assign  wakeUp				= (|acceptableMInterrupt) | (|acceptableSInterrupt);
 
 	assign	irqReadyM			=	(|acceptableMInterrupt) &  mInterruptEnabled;
 	assign	irqReadyS			=	(|acceptableSInterrupt) &  sInterruptEnabled;
@@ -111,7 +115,7 @@ module CSR_inter_interrupt_controller(
 			end
 			raise	:	begin
 				coldDownPipe	=	1'b1;
-				raiseInterrupt	=	1'b1;
+				raiseInterrupt	=	irqReady;
 			end
 			default: ;
 		endcase

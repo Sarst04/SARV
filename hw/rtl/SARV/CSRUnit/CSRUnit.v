@@ -180,7 +180,7 @@ module CSR_unit#(
 
 	//CSR Inter Interrupt Controller
 	wire		raiseInterrupt;
-	wire		irqReady;
+	wire		wakeUp;
 	wire		delegated;
 	wire [31:0]	interruptCause;
 
@@ -258,7 +258,7 @@ module CSR_unit#(
 
 		.coldDownPipe(coldDownPipe_C_o),
 		.raiseInterrupt(raiseInterrupt),
-		.irqReady(irqReady),
+		.wakeUp(wakeUp),
 		.delegated(delegated),
 		.interruptCause(interruptCause)
 	);
@@ -299,7 +299,7 @@ module CSR_unit#(
     	.clk(clk),
 		.rst(rst),
 		.wfi(wfi),
-		.irq(irqReady),
+		.wakeUp(wakeUp),
 		.stallCore(stallPipeSleepingUnit)
 	);
 
