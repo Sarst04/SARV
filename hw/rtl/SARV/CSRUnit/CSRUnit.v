@@ -255,6 +255,7 @@ module CSR_unit#(
 		.mstatusMIE(mstatusData[3]),
 		.mstatusSIE(mstatusData[1]),
 		.stageDEMWValid(stageDEMWValid_C_i),
+		.stall(stallE_C_i),
 
 		.coldDownPipe(coldDownPipe_C_o),
 		.raiseInterrupt(raiseInterrupt),
@@ -670,7 +671,7 @@ module CSR_unit#(
 		.dataOut(stvalData)
 	);
 
-	register #(32) stimecmp (
+	register #(32, 32'hFFFF_FFFF) stimecmp (
 		.clk(clk),
 		.rst(rst),
 		.enable(stimecmpEn),
@@ -679,7 +680,7 @@ module CSR_unit#(
 		.regOut(stimecmpData)
 	);
 
-	register #(32) stimecmph (
+	register #(32, 32'hFFFF_FFFF) stimecmph (
 		.clk(clk),
 		.rst(rst),
 		.enable(stimecmphEn),
@@ -764,5 +765,7 @@ module CSR_unit#(
 	assign 	mhartidData 	= HART_ID;
 	assign 	mconfigptrData 	= 32'b0;
 	assign 	misaData 		= 32'b0100_0000_0000_0000_1000_0001_0000_0110;
+	// misa: MXL=1 (RV32); A (Zaamo+Zalrsc), B (Zba+Zbb+Zbs), C, I, S, U implemented; M absent (Zmmul only: no divide).
+	assign 	misaData 		= 32'h4014_0107;
 
 endmodule

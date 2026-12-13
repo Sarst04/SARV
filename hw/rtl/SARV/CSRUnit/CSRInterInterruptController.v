@@ -15,6 +15,7 @@ module CSR_inter_interrupt_controller(
 	input wire 			mstatusMIE,
 	input wire 			mstatusSIE,
 	input wire			stageDEMWValid,
+	input wire			stall,
 
 	output reg			coldDownPipe,
 	output reg			raiseInterrupt,
@@ -96,8 +97,8 @@ module CSR_inter_interrupt_controller(
 		ns = ps;
 		case (ps)
 			idle 			:	ns	=	irqReady			?	waitForClean	:	idle;
-			waitForClean	:	ns	=	(stageDEMWValid)  	?	waitForClean	:	raise;
-			raise			:	ns	=	idle;
+			waitForClean	:	ns	=	(stageDEMWValid)  	?	waitForClean	:	(irqReady ? raise : idle);
+			raise			:	ns	=	(~irqReady)			?	idle			:	raise;
 			default: ;
 		endcase
 	end
@@ -115,7 +116,7 @@ module CSR_inter_interrupt_controller(
 			end
 			raise	:	begin
 				coldDownPipe	=	1'b1;
-				raiseInterrupt	=	irqReady;
+				raiseInterrupt	=	irqReady & ~stall;
 			end
 			default: ;
 		endcase
