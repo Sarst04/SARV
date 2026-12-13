@@ -3,6 +3,8 @@
 #
 #   make random       random programs: RTL (Verilator) vs Spike, signature comparison   [default]
 #   make arch-test    riscv-arch-test via RISCOF: RTL vs Spike, per-instruction conformance
+#   make interrupt    directed, self-checking interrupt tests (no Spike needed): priorities, masking, timer,
+#                     vectored mode, S/U delegation, WFI, interrupt precision, pulses
 #   make build        only build the RTL simulator
 #   make check-tools  verify verilator / RISC-V gcc / spike / python3 are available
 #   make clean        remove <repo>/build/verification (+ __pycache__ and ':Zone.Identifier' leftovers)
@@ -21,6 +23,9 @@
 #   SIG_FROM_MEM=1        read the signature from soc.DataMem.memory instead of the data bus
 #   VFLAGS=...            extra verilator flags, e.g. +define+TB_TRACE (print every data-bus write)
 #                         or +define+TB_TRACE_REGS (print every register write at write-back)
+# interrupt only:
+#   IRQ_ONLY="wfi mtimer" run only the tests whose name contains one of these words
+#   IRQ_ISA=rv32imc_zicsr -march of the tests;  IRQ_SIM_TICKS=8000000 watchdog per test;  KEEP=1 keep passing dirs
 # arch-test only:
 #   ARCH_TEST_DIR=<dir>   existing riscv-arch-test 3.x checkout (default: cloned into <build>/riscv-arch-test)
 #   ARCH_TEST_TAG=3.10.0  tag cloned when ARCH_TEST_DIR does not exist
@@ -83,11 +88,11 @@ BUILD_DIR := $(BUILD)
 TB        := $(TB_BIN)
 SARV_TB   := $(ARCH_TB_BIN)
 export PYTHONDONTWRITEBYTECODE := 1
-export CROSS ISA SPIKE BUILD_DIR TB SEEDS SEED0 NINSTR NOCSR KEEP JOBS
+export CROSS ISA SPIKE BUILD_DIR TB SEEDS SEED0 NINSTR NOCSR KEEP JOBS IRQ_ONLY IRQ_ISA IRQ_SIM_TICKS
 export SARV_TB ARCH_TEST_DIR ARCH_TEST_TAG ARCH_SUITES ARCH_EXCLUDE ARCH_ONLY
 
 .DEFAULT_GOAL := random
-.PHONY: random arch-test build check-tools clean
+.PHONY: random arch-test interrupt build check-tools check-tools-irq clean
 
 check-tools:
 	@ok=1; \
@@ -96,6 +101,14 @@ check-tools:
 	command -v $(SPIKE) >/dev/null || { echo "MISSING: spike (set SPIKE=/path/to/spike)"; ok=0; }; \
 	command -v $(PYTHON) >/dev/null || { echo "MISSING: $(PYTHON)"; ok=0; }; \
 	[ $$ok = 1 ] && echo "tools OK: verilator=$$($(VERILATOR) --version | cut -d' ' -f1-2)  cross=$(CROSS)  spike=$$(command -v $(SPIKE))" || exit 1
+
+# the interrupt tests are self-checking: Spike is not needed
+check-tools-irq:
+	@ok=1; \
+	command -v $(VERILATOR) >/dev/null || { echo "MISSING: verilator"; ok=0; }; \
+	[ -n "$(CROSS)" ] || { echo "MISSING: RISC-V gcc (set CROSS=<prefix>)"; ok=0; }; \
+	command -v $(PYTHON) >/dev/null || { echo "MISSING: $(PYTHON)"; ok=0; }; \
+	[ $$ok = 1 ]
 
 # simulators
 $(SOC_FAST): $(ROOT)/hw/models/SOC.v
@@ -125,6 +138,9 @@ build: check-tools $(TB_BIN)
 
 random: check-tools $(TB_BIN)
 	@$(PYTHON) $(VER_DIR)/random_test/run_random.py
+
+interrupt: check-tools-irq $(TB_BIN)
+	@$(PYTHON) $(VER_DIR)/interrupt_test/run_interrupt.py
 
 arch-test: check-tools $(ARCH_TB_BIN)
 	@$(PYTHON) $(VER_DIR)/arch_test/run_arch_test.py
