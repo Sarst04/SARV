@@ -67,7 +67,7 @@ module decode_stage (
 	assign instCountEn_D_o			= instCountEn_D_i & (~stall_D_i);
 	assign predictTaken_D_o			= predictTaken_D_i;
 	assign returnDetected_D_o		= returnDetected_D_i;
-	assign RASTargetMatch_D_o 		= (rs1Data_D_i == topOfRas_D_i);
+	assign RASTargetMatch_D_o 		= (rs1Data_D_o == topOfRas_D_i);
 
 	
 	wire [ 2:0] immExtendSelect;
