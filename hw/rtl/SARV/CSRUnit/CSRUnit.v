@@ -384,12 +384,13 @@ module CSR_unit#(
 		.stimecmphEn(stimecmphEn)
 	);
 
-	localparam SSTATUS_MASK  =  32'h800C_0122;
+	localparam SSTATUS_MASK  =  32'h000C_0122;
+	localparam MSTATUS_WMASK =  32'h007E_19AA;
  	triplePortRegister #(32, 32'b0) mstatus (
     	.clk(clk),
 		.rst(rst),
 		.en1(mstatusEn),
-		.dataIn1(CSRWtiteData),
+		.dataIn1((CSRWtiteData & MSTATUS_WMASK) | (mstatusData & ~MSTATUS_WMASK)),
 		.en2(mstatusEn2),
 		.dataIn2(mstatusIn),
 		.en3(sstatusEn),
