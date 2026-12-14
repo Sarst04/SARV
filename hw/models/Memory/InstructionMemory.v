@@ -185,7 +185,7 @@ module instructionMemoryModel #(
 		end
 	end
 
-	always @(readRequestB, chipSelectB, addrB, accessTypeB) begin
+	always @(*) begin
 		dataOutB = 32'b0;
 
 		if (readRequestB & chipSelectB) begin
