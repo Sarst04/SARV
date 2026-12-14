@@ -233,6 +233,18 @@ def run_one(test, seed):
         ]
     if not spike_writes:
         return ERROR, ["%s: no GPR commits parsed before tohost; inspect %s/spike.out" % (name, d)]
+    if irq:
+        # any instruction of the program proper (between `init` and the trap handlers) that writes the register holding the
+        # kernel stack pointer makes the program invalid: pygen's directed streams (jal link, la of a load/store base)
+        # ignore the reserved registers, and the interrupt handler would then save the GPRs to a wild address
+        kreg = re.search(r"la\s+x(\d+),\s*kernel_stack_end", asm.read_text())
+        init_pc, handler_pc = lib.elf_symbol(CROSS, elf, "init"), lib.elf_symbol(CROSS, elf, "mtvec_handler")
+        if kreg and init_pc and handler_pc:
+            lo, hi = parse_int(init_pc), parse_int(handler_pc)
+            for rd, _value, pc, insn in spike_writes:
+                if rd == int(kreg.group(1)) and lo <= parse_int(pc) < hi:
+                    return SKIP, ["%s: skipped, generated program overwrites the kernel stack pointer (x%d at pc=%s insn=%s)" %
+                                  (name, rd, pc, insn)]
     if find_unsupported_access_fault(d / "spike.out", tohost_addr):
         return SKIP, ["%s: Spike encountered an access fault unsupported by this SARV test SoC" % name]
 
