@@ -94,6 +94,7 @@ SV_SOURCES := \
 	$(MODELS)/Clint/clint.v \
 	$(MODELS)/Memory/InstructionMemory.v \
 	$(MODELS)/Memory/DataMemory.v \
+	$(MODELS)/UART/uart.v \
 	$(MODELS)/SOC.v \
 	\
 	$(TB_DIR)/tb.v
