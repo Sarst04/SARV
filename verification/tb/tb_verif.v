@@ -77,8 +77,6 @@ module tb;
 	end
 
 	always @(posedge clk) begin
-		if (wr_fire && soc.MemoryAddress == UART_ADDR)
-			$write("%c", soc.MemoryWriteData[7:0]);
 		if (wr_fire && soc.MemoryAddress == SIMEND_ADDR) begin
 			$write("\nSimulation ended by write to end address at %0t\n", $time);
 			$finish;
