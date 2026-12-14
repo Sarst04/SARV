@@ -8,6 +8,7 @@ Checks the RTL (Verilator) against **Spike** (golden model) by comparing the fin
 | Random differential testing | `make random` | generates random RV32 programs, runs them on Spike and on the RTL, compares |
 | riscv-arch-test (RISCOF) | `make arch-test` | the official ISA-conformance tests, RTL vs Spike |
 | Interrupt tests | `make interrupt` | directed, self-checking programs; the testbench injects the interrupt pins (no Spike) |
+| riscv-dv | `make riscv-dv` | programs from the riscv-dv generator (trap handlers, directed streams), GPR write traces RTL vs Spike; `irq*` tests add random interrupts |
 
 ```
 make random                                   # 200 seeds
@@ -18,6 +19,10 @@ make arch-test                                # I, M, B, C, Zicond suites
 make interrupt                                # all interrupt tests
 make interrupt IRQ_ONLY="wfi mtimer"           # only tests whose name contains one of these words
 make arch-test ARCH_ONLY="clui add"           # re-run single tests
+make riscv-dv-setup                           # once: Python 3.12 venv for the riscv-dv generator
+make riscv-dv                                 # 5 test types x 10 seeds
+make riscv-dv DV_TESTS="rand hazard" DV_ITER=50 DV_INSTR=1000
+make riscv-dv DV_TESTS="irq irq_loadstore irq_hazard" DV_INSTR=1000   # random interrupts during random programs
 make check-tools | build | clean
 ```
 All options are listed in the header of `Makefile`.
@@ -27,6 +32,9 @@ All options are listed in the header of `Makefile`.
 - a RISC-V GCC (`riscv32-/riscv64-unknown-elf-` or `riscv-none-elf-`, auto-detected or `CROSS=`) accepting
   `-march=rv32imc_zba_zbb_zbc_zbs_zicond_zicsr_zcb -mabi=ilp32`
 - `spike` supporting the same ISA (`SPIKE=/path/to/spike` if it is not on `PATH`)
+- riscv-dv only: `git`, Python <= 3.12 (`make riscv-dv-setup` builds a venv with riscv-dv's pinned `pyvsc`/`pyboolector`,
+  see `riscv_dv/requirements.txt`), and a Spike built with Ziccclsm support (any recent Spike). riscv-dv is cloned into
+  `<build>/riscv-dv` (`DV_DIR=`/`DV_REF=` to use / pin your own checkout)
 - arch-test only: `pip install riscof` and `git` (riscv-arch-test 3.10.0 is cloned into
   `<repo>/build/verification/riscv-arch-test`, or use `ARCH_TEST_DIR=<existing 3.x checkout>`)
 
@@ -38,6 +46,57 @@ words 0/1/31 = mtval/mcause/mscratch). Seeds are reproducible.
 
 To debug a mismatch, build a tracing simulator and compare against `spike --log-commits`:
 `make build VFLAGS=+define+TB_TRACE_REGS BUILD=/tmp/dbg` (prints `RW x<n> <value>` per register write).
+
+## riscv-dv
+Uses the open-source Python flow ("pygen") of [riscv-dv](https://github.com/chipsalliance/riscv-dv), so no UVM simulator is
+needed. `riscv_dv/target/sarv/riscv_core_setting.py` describes SARV to the generator: RV32I + M without DIV/REM + C, machine
+mode, no FENCE/EBREAK/WFI/atomics. Test types (`DV_TESTS`): `rand` (everything), `arithmetic`, `loadstore`, `branch`, `hazard`
+(back-to-back dependent instructions, numeric corner cases), and the interrupt tests `irq`, `irq_arith`, `irq_loadstore`,
+`irq_branch`, `irq_hazard` (below). These programs add what the other flows do not: riscv-dv's machine-mode init and
+trap-handler code, `mepc`/`mcause`/`mtvec` handling, and directed instruction streams.
+
+How the two sides are made comparable:
+- one ELF per program (`riscv_dv/link.ld`): code at 0x0, data at 0x80000000. Spike runs it with exactly these two memories
+  (`-m0x0:..,0x80000000:.. --no-dm --disable-dtb --pc=0`, no boot ROM), so PCs, `jal` link values and `auipc`/`la` results are
+  identical on both sides;
+- the RTL has no boot copy loop: the testbench loads the initial data image (`+dmem=`) right after reset (the data RAM clears
+  itself while `rst` is high) and ends the run on the write to `tohost` (`+tohost=`);
+- **what is compared**: every committed GPR write, in order. Spike gives them with `--log-commits`, the RTL with the
+  `TB_TRACE_REGS` register-write monitor (`make riscv-dv` builds its own simulator `build/obj_riscv_dv/tb` with it), so the
+  first diverging instruction is reported (Spike pc + opcode, `riscv_dv/trace_utils.py`). Nothing is normalised or masked;
+- Spike gets `zicclsm`: SARV executes misaligned loads/stores in hardware instead of trapping, and riscv-dv's directed
+  load/store streams generate them.
+
+### Interrupt tests (`irq*`)
+Asynchronous interrupts cannot be replayed on Spike, but they must be *architecturally invisible*: a program that does not
+care about interrupts has to end in the same state whether or not interrupts were taken in between. So the same random
+programs are generated with `--enable_interrupt=1` (`mstatus.MIE/SIE`, `mie` set, so riscv-dv's own interrupt handler, which
+saves all GPRs, reads `mstatus/mie/mip` and `mret`s, runs on every interrupt), the testbench raises random interrupt pulses on
+MEI/MSI/SEI (`+irq_rand=<seed>`, no program support needed) and Spike gets none. Then compared:
+the last value of every GPR and the data pages of riscv-dv (`begin_signature..end_signature` of `link.ld`, dumped from the
+RTL data memory, and rebuilt from the data image plus Spike's committed stores). The number of interrupts actually taken is
+reported per program. Random CSR instructions are off in these tests (they could read `mepc/mcause/mip` at a different time
+and rightfully disagree), and Spike runs with `--priv=msu` because the generator also sets `SIE/SPIE`.
+This checks interrupt entry/return at arbitrary points of the instruction stream (branches, loads/stores, multi-cycle
+multiplies, compressed instructions). Not covered: timer interrupts (the SARV CLINT is not at Spike's address; see
+`make interrupt` for `mtimecmp`), WFI, vectored mode, nesting and delegation (all in `make interrupt`).
+`DV_IRQ_GAP` (default 80) sets the minimum number of clocks between two pulses.
+
+Known limits (riscv-dv pygen / SARV, not hidden): riscv-dv's B-extension is the pre-ratification draft, so Zba/Zbb/Zbc/Zbs,
+Zicond and Zcb are covered by `make random` / `make arch-test` only; pygen's sub-program (call-stack) generator and several
+directed streams are broken upstream, so `--num_of_sub_program=0` and only the streams listed in `run_riscv_dv.py` are used.
+Some generated programs are invalid and are reported as `skipped`, not as failures: pygen sometimes uses `x0` or an unset
+register as a load/store base, so Spike takes an access fault that SARV, having no access-fault exception, does not
+(a few % of the `loadstore`/`hazard` seeds); for the interrupt tests also programs whose `jal` stream picks riscv-dv's reserved
+kernel-stack register as link register (the handler would save the GPRs to a wild address).
+Requirements: Spike with Ziccclsm support (`zicclsm` in `--isa`); with Verilator 5.020 `VFLAGS=-Wno-BLKLOOPINIT`
+(a pre-existing error in `DataMemory.v`, not touched here); riscv-dv is pinned to the commit in `DV_REF` and needs
+Python <= 3.12 (`make riscv-dv-setup` builds a venv). To look at a failing run again:
+`python3 riscv_dv/trace_diff.py build/riscv-dv-run/<test_seed>` (failing run directories are always kept).
+
+**mstatus.FS/VS/XS/SD**: SARV has no floating-point, vector or other extension state, and riscv-dv writes random `FS`/`VS` values
+into `mstatus` during its init. These fields are now read-only zero in the RTL (they used to be plain read/write bits, so a
+`csrr mstatus` returned values Spike could not produce); this is allowed for an implementation without F/V.
 
 ## riscv-arch-test
 Runs rv32i_m **I, M, B (Zba/Zbb/Zbc/Zbs), C (Zca/Zcb), Zicond**. The ISA string in `arch_test/sarv_isa.yaml` decides which

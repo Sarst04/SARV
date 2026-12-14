@@ -131,6 +131,8 @@ Supervisor trap and interrupt handling is supported through the corresponding su
 | M/S/U privilege Custom tests | Pass |
 | riscv-arch-test (RISCOF) | Pass|
 | Random differential testing | Pass |
+| riscv-dv (RTL vs Spike, incl. random interrupts) | Pass |
+
 
 ## Synthesis Results
 

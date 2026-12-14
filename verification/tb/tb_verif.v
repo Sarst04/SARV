@@ -15,6 +15,15 @@
 //  * IRQ   : an interrupt injector at 0x3000_0000 (see below) lets a program drive the MEI/MSI/SEI pins
 //            with ordinary stores (used by verification/interrupt_test).  MTI comes from the CLINT model.
 //  * +timeout=<ticks> : watchdog (default 20,000,000 ticks); prints TB_TIMEOUT.
+//  * +tohost=<hex addr> : (riscv-dv flow) a committed non-zero write to this address ends the simulation, like
+//            riscv-dv's `sw gp, tohost`.  Prints "TB_TOHOST: address=.. value=.." and TB_PASS (value 1) or TB_FAIL.
+//  * +dmem=<hexfile>   : (riscv-dv flow) $readmemh image loaded into the data RAM right after reset
+//            (addresses in the file are offsets from 0x8000_0000).
+//  * +irq_rand=<seed>  : (riscv-dv interrupt test) the testbench itself raises random interrupt pulses on MEI/MSI/SEI,
+//            no program support needed.  +irq_pins=<hex mask, default 7>, +irq_gap=<min clocks between pulses,
+//            default 80> (plus 0..255 random), +irq_len=<min pulse length in clocks, default 24> (plus 0..63).
+//            Compile with +define+TB_TRACE_REGS to also get the register-write trace; the summary line
+//            "TB_IRQ: pulses=<n> taken=<n>" is printed at the end.
 //
 // Keep SIG_BASE/SIG_WORDS in sync with random_test/*.ld and arch_test/sarv/env/link.ld.
 ////////////////////////////////////////////////////////////////////////////////
@@ -44,17 +53,28 @@ module tb;
 	end
 
 	integer timeout_ticks;
+	reg [1023:0] dmem_file;
 	initial begin
 		if (!$value$plusargs("timeout=%d", timeout_ticks)) timeout_ticks = 20_000_000;
 		rst = 1;
 		#20 rst = 0;
+		// the data RAM clears itself while rst is high, so a preload must come after reset
+		if ($value$plusargs("dmem=%s", dmem_file)) $readmemh(dmem_file, soc.DataMem.memory);
 		#(timeout_ticks);
 		$display("TB_TIMEOUT");
 		$finish;
 	end
 
-	// ---- committed data-bus writes (same qualification as hw/tb/tb.v) --------
+	// committed data-bus writes (same qualification as hw/tb/tb.v)
 	wire wr_fire = soc.MemoryWriteRequest && !soc.Core.stall_MX;
+
+	// riscv-dv: a non-zero committed store to +tohost=<addr> ends the run
+	reg        tohost_en;
+	reg [31:0] tohost_addr;
+	initial begin
+		tohost_en = $value$plusargs("tohost=%h", tohost_addr);
+		if (tohost_en) $display("TB_TOHOST: address=0x%08x", tohost_addr);
+	end
 
 	always @(posedge clk) begin
 		if (wr_fire && soc.MemoryAddress == UART_ADDR)
@@ -63,9 +83,14 @@ module tb;
 			$write("\nSimulation ended by write to end address at %0t\n", $time);
 			$finish;
 		end
+		if (wr_fire && tohost_en && soc.MemoryAddress == tohost_addr && soc.MemoryWriteData != 0) begin
+			$display("TB_TOHOST: address=0x%08x value=0x%08x", tohost_addr, soc.MemoryWriteData);
+			$display("%s", (soc.MemoryWriteData == 32'd1) ? "TB_PASS" : "TB_FAIL");
+			$finish;
+		end
 	end
 
-	// ---- interrupt injector ---------------------------------------------------
+	// interrupt injector
 	// A committed store to one of these addresses drives the external interrupt pins
 	// (bit0 = MEI, bit1 = MSI, bit2 = SEI).  Programs can therefore raise interrupts at a
 	// known time, for a known length, without any help from the testbench plusargs.
@@ -86,9 +111,59 @@ module tb;
 	reg [31:0] irq_hold  = 32'd0;   // clocks left of a running pulse
 	reg [2:0]  irq_pulse = 3'b000;  // pins owned by the running pulse
 
-	assign MEI = irq_pins[0];
-	assign MSI = irq_pins[1];
-	assign SEI = irq_pins[2];
+	// Random interrupt pulses (+irq_rand=<seed>), independent of the program: a pulse of 24..87 clocks on one
+	// enabled pin, then a gap of >= 80 clocks, repeated.  Used by the riscv-dv interrupt test, where the
+	// reference model (Spike) sees no interrupts at all and the final architectural state must still agree.
+	reg [31:0] irq_rng;
+	reg [2:0]  irq_rnd_mask;
+	reg [2:0]  irq_rnd_pins = 3'b000;
+	reg        irq_rnd_en;
+	integer    irq_gap_min, irq_len_min;
+	integer    irq_rnd_cnt = 0;        // clocks left of the current gap / pulse
+	integer    irq_pulses = 0;
+	integer    irq_taken = 0;
+	reg [2:0]  irq_sel;
+	initial begin
+		irq_rnd_en = $value$plusargs("irq_rand=%d", irq_rng);
+		if (!$value$plusargs("irq_pins=%h", irq_rnd_mask)) irq_rnd_mask = 3'b111;
+		if (!$value$plusargs("irq_gap=%d", irq_gap_min)) irq_gap_min = 80;
+		if (!$value$plusargs("irq_len=%d", irq_len_min)) irq_len_min = 24;
+		if (irq_rng == 0) irq_rng = 32'h1badb002;
+		irq_rnd_cnt = irq_gap_min / 2;
+	end
+	function [31:0] xorshift32(input [31:0] x);
+		reg [31:0] t;
+		begin
+			t = x ^ (x << 13);
+			t = t ^ (t >> 17);
+			xorshift32 = t ^ (t << 5);
+		end
+	endfunction
+	always @(posedge clk) if (irq_rnd_en && !rst) begin
+		irq_rng <= xorshift32(irq_rng);
+		if (irq_rnd_cnt > 0) irq_rnd_cnt <= irq_rnd_cnt - 1;
+		else if (irq_rnd_pins != 0) begin                       // pulse over: start a gap
+			irq_rnd_pins <= 3'b000;
+			irq_rnd_cnt  <= irq_gap_min + irq_rng[7:0];
+		end else begin                                           // gap over: start a pulse on one enabled pin
+			irq_sel = 3'b001 << (irq_rng[9:8] % 3);
+			if ((irq_sel & irq_rnd_mask) == 0) irq_sel = irq_rnd_mask & (~irq_rnd_mask + 3'b001);   // lowest enabled pin
+			irq_rnd_pins <= irq_sel;
+			irq_rnd_cnt  <= irq_len_min + irq_rng[21:16];
+			irq_pulses   <= irq_pulses + 1;
+		end
+	end
+	// interrupts actually taken by the core (rising edge of the core's raiseInterrupt)
+	reg irq_raise_q = 1'b0;
+	wire irq_raise = soc.Core.CSR.raiseInterrupt;
+	always @(posedge clk) begin
+		irq_raise_q <= irq_raise;
+		if (irq_raise && !irq_raise_q) irq_taken <= irq_taken + 1;
+	end
+
+	assign MEI = irq_pins[0] | irq_rnd_pins[0];
+	assign MSI = irq_pins[1] | irq_rnd_pins[1];
+	assign SEI = irq_pins[2] | irq_rnd_pins[2];
 
 	always @(posedge clk) begin
 		if (irq_delay != 0) begin
@@ -116,25 +191,25 @@ module tb;
 		end
 	end
 
-`ifdef TB_TRACE_IRQ
-	// debug: print every change of the interrupt pins (build with VFLAGS=+define+TB_TRACE_IRQ)
-	always @(irq_pins) $display("IRQ %0t pins=%b", $time, irq_pins);
-`endif
+	`ifdef TB_TRACE_IRQ
+		// debug: print every change of the interrupt pins (build with VFLAGS=+define+TB_TRACE_IRQ)
+		always @(irq_pins) $display("IRQ %0t pins=%b", $time, irq_pins);
+	`endif
 
-`ifdef TB_TRACE
-	// debug: print every committed data-bus write (build with VFLAGS=+define+TB_TRACE)
-	always @(posedge clk)
-		if (wr_fire) $display("WR %0t addr=%08x data=%08x type=%0d", $time, soc.MemoryAddress, soc.MemoryWriteData, soc.MemoryAccessType);
-`endif
+	`ifdef TB_TRACE
+		// debug: print every committed data-bus write (build with VFLAGS=+define+TB_TRACE)
+		always @(posedge clk)
+			if (wr_fire) $display("WR %0t addr=%08x data=%08x type=%0d", $time, soc.MemoryAddress, soc.MemoryWriteData, soc.MemoryAccessType);
+	`endif
 
-`ifdef TB_TRACE_REGS
-	// debug: print every register write at write-back (build with VFLAGS=+define+TB_TRACE_REGS)
-	always @(posedge clk)
-		if (soc.Core.regWrite_W_i && !soc.Core.stall_W && soc.Core.rd_W_i != 5'd0)
-			$display("RW x%0d %08x", soc.Core.rd_W_i, soc.Core.writeBackResult_W_i);
-`endif
+	`ifdef TB_TRACE_REGS
+		// debug: print every register write at write-back (build with VFLAGS=+define+TB_TRACE_REGS)
+		always @(posedge clk)
+			if (soc.Core.regWrite_W_i && !soc.Core.stall_W && soc.Core.rd_W_i != 5'd0)
+				$display("RW x%0d %08x", soc.Core.rd_W_i, soc.Core.writeBackResult_W_i);
+	`endif
 
-	// ---- signature capture ----------------------------------------------------
+	// signature capture
 	// Shadow copy of the data RAM, built from committed data-bus writes.
 	localparam [31:0] RAM_BASE  = 32'h8000_0000;
 	localparam        RAM_BYTES = 32'h0002_0000;
@@ -142,28 +217,30 @@ module tb;
 	integer k;
 	initial for (k = 0; k < RAM_BYTES; k = k + 1) ram_shadow[k] = 8'h00;
 
-`ifndef SIG_FROM_MEM
-	wire [31:0] off    = soc.MemoryAddress - RAM_BASE;
-	wire        in_ram = (soc.MemoryAddress >= RAM_BASE) && (off < RAM_BYTES - 4);
-	always @(posedge clk) begin
-		if (wr_fire && in_ram) begin
-			case (soc.MemoryAccessType)
-				2'b00: ram_shadow[off] <= soc.MemoryWriteData[7:0];
-				2'b01: begin
-					ram_shadow[off]   <= soc.MemoryWriteData[7:0];
-					ram_shadow[off+1] <= soc.MemoryWriteData[15:8];
-				end
-				2'b10: begin
-					ram_shadow[off]   <= soc.MemoryWriteData[7:0];
-					ram_shadow[off+1] <= soc.MemoryWriteData[15:8];
-					ram_shadow[off+2] <= soc.MemoryWriteData[23:16];
-					ram_shadow[off+3] <= soc.MemoryWriteData[31:24];
-				end
-				default: ;
-			endcase
+	`ifndef SIG_FROM_MEM
+		wire [31:0] off    = soc.MemoryAddress - RAM_BASE;
+		wire        in_ram = (soc.MemoryAddress >= RAM_BASE) && (off < RAM_BYTES - 4);
+		always @(posedge clk) begin
+			if (wr_fire && in_ram) begin
+				case (soc.MemoryAccessType)
+					2'b00: ram_shadow[off] <= soc.MemoryWriteData[7:0];
+					2'b01: begin
+						ram_shadow[off]   <= soc.MemoryWriteData[7:0];
+						ram_shadow[off+1] <= soc.MemoryWriteData[15:8];
+					end
+					2'b10: begin
+						ram_shadow[off]   <= soc.MemoryWriteData[7:0];
+						ram_shadow[off+1] <= soc.MemoryWriteData[15:8];
+						ram_shadow[off+2] <= soc.MemoryWriteData[23:16];
+						ram_shadow[off+3] <= soc.MemoryWriteData[31:24];
+					end
+					default: ;
+				endcase
+			end
 		end
-	end
-`endif
+	`endif
+
+	final if (irq_rnd_en) $display("TB_IRQ: pulses=%0d taken=%0d", irq_pulses, irq_taken);
 
 	integer fd;
 	reg [31:0] v, a, sbeg, send;
@@ -175,13 +252,13 @@ module tb;
 			if (!$value$plusargs("sig_end=%h", send))   send = sbeg + SIG_WORDS*4;
 			fd = $fopen(sigfile, "w");
 			for (a = sbeg; a < send; a = a + 4) begin
-`ifdef SIG_FROM_MEM
-				v = {soc.DataMem.memory[a-RAM_BASE+3], soc.DataMem.memory[a-RAM_BASE+2],
-				     soc.DataMem.memory[a-RAM_BASE+1], soc.DataMem.memory[a-RAM_BASE]};
-`else
-				v = {ram_shadow[a-RAM_BASE+3], ram_shadow[a-RAM_BASE+2],
-				     ram_shadow[a-RAM_BASE+1], ram_shadow[a-RAM_BASE]};
-`endif
+	`ifdef SIG_FROM_MEM
+					v = {soc.DataMem.memory[a-RAM_BASE+3], soc.DataMem.memory[a-RAM_BASE+2],
+						soc.DataMem.memory[a-RAM_BASE+1], soc.DataMem.memory[a-RAM_BASE]};
+	`else
+					v = {ram_shadow[a-RAM_BASE+3], ram_shadow[a-RAM_BASE+2],
+						ram_shadow[a-RAM_BASE+1], ram_shadow[a-RAM_BASE]};
+	`endif
 				$fdisplay(fd, "%08x", v);
 			end
 			$fclose(fd);

@@ -1,4 +1,4 @@
-"""Helpers shared by the random-test and arch-test flows (plain Python: no chmod +x needed)."""
+"""Helpers shared by the random-test and arch-test flows"""
 import atexit
 import os
 import subprocess
@@ -28,6 +28,23 @@ def elf_to_rom_hex(cross, elf, hex_path, sections):
         f.write("@00000000\n")
         for i in range(0, len(data), 16):
             f.write(" ".join("%02X" % b for b in data[i:i + 16]) + "\n")
+
+
+def elf_to_ram_hex(cross, elf, hex_path, section=".data"):
+    """Write the initial image of the data RAM section `section` as $readmemh text (offsets from the section start).
+
+    Returns the image size in bytes.  Used by the riscv-dv flow (tb_verif.v +dmem=): the RAM has no boot copy loop.
+    """
+    os.makedirs(os.path.dirname(os.path.abspath(hex_path)), exist_ok=True)
+    bin_path = os.path.abspath(hex_path) + ".bin"
+    subprocess.run([cross + "objcopy", "-O", "binary", "-j", section, elf, bin_path], check=True, capture_output=True)
+    data = open(bin_path, "rb").read()
+    os.remove(bin_path)
+    with open(hex_path, "w") as f:
+        f.write("@00000000\n")
+        for i in range(0, len(data), 16):
+            f.write(" ".join("%02X" % b for b in data[i:i + 16]) + "\n")
+    return len(data)
 
 
 def elf_symbol(cross, elf, name):
