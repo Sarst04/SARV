@@ -6,13 +6,16 @@ module SOC(
 	input wire  SEI
 );
 	localparam	INSTRUCTION_MEMORY_BASE_ADDR	= 32'h0000_0000;
-	localparam	INSTRUCTION_MEMORY_END_ADDR		= INSTRUCTION_MEMORY_BASE_ADDR + 32'd70000;
+	localparam	INSTRUCTION_MEMORY_END_ADDR		= INSTRUCTION_MEMORY_BASE_ADDR + 32'd524288;
 
 	localparam	DATA_MEMORY_BASE_ADDR			= 32'h8000_0000;
-	localparam	DATA_MEMORY_END_ADDR			= DATA_MEMORY_BASE_ADDR + 32'd70000;
+	localparam	DATA_MEMORY_END_ADDR			= DATA_MEMORY_BASE_ADDR + 32'd262144;
 
 	localparam	CLINT_BASE_ADDR					= 32'hfff4_0000;
 	localparam	CLINT_END_ADDR					= CLINT_BASE_ADDR + 32'hBFFF;
+
+	localparam	UART_BASE_ADDR					= 32'h1000_0000;
+	localparam	UART_END_ADDR					= UART_BASE_ADDR + 32'h7;
 
 	localparam	INSTRUCTION_MEMORY_ENABLE_DELAY	= 0;
 	localparam	INSTRUCTION_MEMORY_MIN_DELAY	= 1;
@@ -48,6 +51,8 @@ module SOC(
 	wire [31:0] mtimehData;
 
 
+	wire		uartSelect;
+	wire [31:0]	uartReadData;
 	wire		dataMemorySelect;
 	wire [31:0]	DataMemoryReadData;
 	wire		clintSelect;
@@ -65,7 +70,11 @@ module SOC(
 										  (MemoryAddress <= INSTRUCTION_MEMORY_END_ADDR);
 
 
-	assign		MemoryReadData		= (dataMemorySelect 		== 1'b1) ? DataMemoryReadData :
+	assign		uartSelect				= (MemoryAddress >= UART_BASE_ADDR) &
+										  (MemoryAddress <= UART_END_ADDR);
+
+	assign		MemoryReadData		= (uartSelect				== 1'b1) ? uartReadData :
+									  (dataMemorySelect 		== 1'b1) ? DataMemoryReadData :
 									  (clintSelect 				== 1'b1) ? clintReadData :
 									  (instructionMemorySelect 	== 1'b1) ? instructionMemoryReadData :
 										32'bz;
@@ -149,6 +158,18 @@ module SOC(
 		.dataIn(MemoryWriteData),
 		.dataOut(DataMemoryReadData),
 		.waitRequest(dataMemoryWaitRequest)
+	);
+
+	uartModel UART(
+		.clk(clk),
+		.rst(rst),
+		.readRequest(MemoryReadRequest),
+		.writeRequest(MemoryWriteRequest),
+		.chipSelect(uartSelect),
+		.stall(Core.stall_MX),
+		.address(MemoryAddress - UART_BASE_ADDR),
+		.dataIn(MemoryWriteData),
+		.dataOut(uartReadData)
 	);
 
 	clint CLINT(

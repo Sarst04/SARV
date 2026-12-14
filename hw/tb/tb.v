@@ -36,12 +36,6 @@ module tb;
 			$stop;
 		end
 	end
-	`define UART_ADDR 32'h1000_0000
-	always @(posedge clk) begin
-		if (soc.MemoryWriteRequest && !soc.Core.stall_MX && soc.MemoryAddress == `UART_ADDR) begin
-            $write("%c",soc.MemoryWriteData); 
-		end
-	end
 	`define SIMEND_ADDR 32'h2000_0000
 	always @(posedge clk) begin
 		if (soc.MemoryWriteRequest && !soc.Core.stall_MX && soc.MemoryAddress == `SIMEND_ADDR) begin
