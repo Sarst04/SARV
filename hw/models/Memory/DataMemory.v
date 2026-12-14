@@ -153,13 +153,13 @@ module dataMemoryModel #(
 	end
 	
 	integer i;
+	initial begin
+		for (i = 0; i < MEM_SIZE; i = i + 1)
+			memory[i] = 8'b0;
+	end
 
-	always @(posedge clk, posedge rst) begin
-		if (rst) begin
-			for (i = 0; i < MEM_SIZE; i = i + 1)
-				memory[i] <= 8'b0;
-		end
-		else if (writeRequest & chipSelect & ~waitRequest) begin
+	always @(posedge clk) begin
+		if (writeRequest & chipSelect & ~waitRequest) begin
 			case (accessType)
 				BYTE: begin
 					memory[address] <= dataIn[ 7: 0];
