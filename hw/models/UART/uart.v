@@ -18,7 +18,7 @@ module uartModel(
 	input  wire			stall,			// an access takes effect only when not stalled
 
 	// Data signal
-	input  wire [31:0]	address,		// offset from the UART base address
+	input  wire [31:0]	address,
 	input  wire [31:0]	dataIn,
 	output wire [31:0]	dataOut
 );
@@ -32,9 +32,10 @@ module uartModel(
 
 	// transmit
 	always @(posedge clk) begin
-		if (!rst && chipSelect && writeRequest && !stall && address == DATA_OFFSET) begin
+		if (chipSelect && writeRequest && !stall && address == DATA_OFFSET) begin
 			$write("%c", dataIn[7:0]);
-			if (dataIn[7:0] == 8'h0a) $fflush();
+			if (dataIn[7:0] == 8'h0a) 
+				$fflush();
 		end
 	end
 
