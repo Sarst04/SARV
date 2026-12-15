@@ -9,7 +9,7 @@ module SARV_Core #(
 	parameter		   	HART_ID = 0,
     parameter 		   	BRANCH_PREDICTION_ENTRY_INDEX_BITS = 3,
 	parameter		   	RETURN_ADDRESS_PREDICTION_ENTRY_INDEX_BITS = 1,
-	parameter 			ENABLE_CARRY_LESS_MULTIPLIER	= 1,
+	parameter 			ENABLE_CARRY_LESS_MULTIPLIER	= 0,
 	parameter			ENABLE_EMBEDDED_BASE			= 0
 )(
     input  wire 	   clk,
@@ -392,6 +392,7 @@ module SARV_Core #(
 		.callDetected_E_o_A_i(callDetected_E_o_A_i),
 		.returnDetected_E_o_A_i(returnDetected_E_o_A_i),
 		.RASTargetMatch_E_o_A_i(RASTargetMatch_E_o_A_i),
+		.suppressPredictedPC_A_i(coldDownPipe_C_o),
 		
 		.jumpOrBranchFlush_A_o(jumpOrBranchFlush_A_o),
 		.predictTaken_A_o(predictTaken_A_o),

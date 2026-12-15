@@ -4,6 +4,11 @@
 // Date      : 2026-02-19
 // Description:
 //   Selection of next PC to fetch instruction
+//
+//	 suppressPredictedPC_A_i:
+//   High while the pipeline drains for an interrupt (cold down). The
+//   instruction in Fetch is discarded then, so PC_F must keep pointing at it
+//   instead of following a *predicted* (BPU / RAS) target.
 ////////////////////////////////////////////////////////////////////////////////
 module addressGeneration_stage #(
     parameter BRANCH_PREDICTION_ENTRY_INDEX_BITS = 4,
@@ -22,6 +27,7 @@ module addressGeneration_stage #(
 	input  wire			returnDetected_F_o_A_i,
 	input  wire			returnDetected_E_o_A_i,
 	input  wire			RASTargetMatch_E_o_A_i,
+	input  wire			suppressPredictedPC_A_i,
 
 
 	output wire			jumpOrBranchFlush_A_o,
@@ -101,7 +107,7 @@ module addressGeneration_stage #(
 				selectedPC_A_o 	= PCTargetBranchUnit;
 			if (mispredictJump)
 				selectedPC_A_o 	= PCTargetJumpUnit;
-		end else if (changePCSrcBranchUnitTarget || changePCSrcJumpUnitTarget) begin
+		end else if (~suppressPredictedPC_A_i & (changePCSrcBranchUnitTarget | changePCSrcJumpUnitTarget)) begin
 			if (changePCSrcBranchUnitTarget)
 				selectedPC_A_o 	= PCTargetBranchUnit;
 			if (changePCSrcJumpUnitTarget)
