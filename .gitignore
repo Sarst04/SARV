@@ -18,6 +18,3 @@ yosys/
 website/
 .venv-docs/
 docs/Schematic/.$schematic.drawio.bkp
-
-/micropython
-/ports

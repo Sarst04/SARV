@@ -18,6 +18,7 @@ The core is written in Verilog HDL and targets FPGA and ASIC implementations. It
 - [Branch Prediction](docs/branch_prediction.md#branch-prediction)
 - [Return Address Stack](docs/return_address_stack.md#return-address-stack)
 - [Verification of SARV](verification/README.md)
+- [ MicroPython on SARV](micropython/README.md)
 
 ## ISA Support
 
