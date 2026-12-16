@@ -56,7 +56,7 @@ module SARV_Core #(
 	wire [31:0]	PCTarget_E_o_A_i;
 	wire [31:0]	PCTarget_C_o_A_i;
 	wire [31:0]	PC_A_o;
-	wire [31:0]	topOfRas_A_o_D_i;
+	wire [31:0]	topOfRas_A_o;
 
 
 	// Fetch Stage
@@ -118,6 +118,7 @@ module SARV_Core #(
 	wire [31:0] instruction_D_i;
 	wire [31:0] rs1Data_D_i;
 	wire [31:0] rs2Data_D_i;
+	wire [31:0]	topOfRas_D_i;
 
 	wire [31:0] rs1Data_D_o;
 	wire [31:0] rs2Data_D_o;
@@ -405,7 +406,7 @@ module SARV_Core #(
 		.nextPC_E_o_A_i(nextPC_E_o),
 
 		.PC_A_o(PC_A_o),
-		.topOfRas_A_o_D_i(topOfRas_A_o_D_i)
+		.topOfRas_A_o(topOfRas_A_o)
 	);
 	assign	changePCSrc	=	jumpOrBranchFlush_A_o | changePCSrc_C_o_A_i;
 
@@ -447,16 +448,16 @@ module SARV_Core #(
 		.PC_F_o(PC_F_o),
 		.nextPC_F_o(nextPC_F_o)
 	);
-	
-	register #(100) Decode_Reg (
+
+	register #(132) Decode_Reg (
         .clk(clk),
         .rst(rst),
         .enable(~stall_D),
         .clear(clear_D),
         .regIn(  {instCountEn_F_o, stageSignalValid_F_o, predictTaken_F_o, returnDetected_F_o
-					,PC_F_o, nextPC_F_o, instruction_F_o}),
+					,PC_F_o, nextPC_F_o, instruction_F_o, topOfRas_A_o}),
         .regOut( {instCountEn_D_i, stageSignalValid_D_i, predictTaken_D_i, returnDetected_D_i
-					,PC_D_i, nextPC_D_i, instruction_D_i})
+					,PC_D_i, nextPC_D_i, instruction_D_i, topOfRas_D_i})
     );
 
 	
@@ -500,7 +501,7 @@ module SARV_Core #(
 		.instruction_D_i(instruction_D_i),
 		.rs1Data_D_i(rs1Data_D_i),
 		.rs2Data_D_i(rs2Data_D_i),
-		.topOfRas_D_i(topOfRas_A_o_D_i),
+		.topOfRas_D_i(topOfRas_D_i),
 		.forwardDataE_D_i(forwardDataE_D_i),
 		.forwardDataM_D_i(forwardDataM_D_i),
 

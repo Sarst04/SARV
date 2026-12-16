@@ -42,7 +42,7 @@ module addressGeneration_stage #(
 	input  wire [31:0]	nextPC_E_o_A_i,
 
 	output wire [31:0] 	PC_A_o,
-	output wire	[31:0]	topOfRas_A_o_D_i
+	output wire	[31:0]	topOfRas_A_o
 );
 	reg  [31:0] selectedPC_A_o;
 
@@ -73,7 +73,7 @@ module addressGeneration_stage #(
 		.PCTarget_E_o_A_i(PCTarget_E_o_A_i),
 
 		.PCTargetJumpUnit(PCTargetJumpUnit),
-		.topOfRas(topOfRas_A_o_D_i)
+		.topOfRas(topOfRas_A_o)
 	);
 
 	branch_prediction_unit #(
