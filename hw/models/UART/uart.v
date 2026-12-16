@@ -48,7 +48,9 @@ module uartModel(
 		else if (chipSelect && readRequest && !stall) begin
 			if (address == STATUS_OFFSET && !rxValid) begin
 				$fflush();
+				/* verilator lint_off BLKSEQ */
 				rxChar = $fgetc(STDIN);
+				/* verilator lint_on BLKSEQ */
 				if (rxChar == -1) begin
 					$write("\n[UART] end of input\n");
 					$finish;

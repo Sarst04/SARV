@@ -60,6 +60,7 @@ module SOC(
 	wire		instructionMemorySelect;
 	wire [31:0]	instructionMemoryReadData;
 
+	/* verilator lint_off UNSIGNED */
 	assign		dataMemorySelect 		= (MemoryAddress >= DATA_MEMORY_BASE_ADDR) &
 										  (MemoryAddress <= DATA_MEMORY_END_ADDR);
 
@@ -72,6 +73,7 @@ module SOC(
 
 	assign		uartSelect				= (MemoryAddress >= UART_BASE_ADDR) &
 										  (MemoryAddress <= UART_END_ADDR);
+	/* verilator lint_on UNSIGNED */
 
 	assign		MemoryReadData		= (uartSelect				== 1'b1) ? uartReadData :
 									  (dataMemorySelect 		== 1'b1) ? DataMemoryReadData :
