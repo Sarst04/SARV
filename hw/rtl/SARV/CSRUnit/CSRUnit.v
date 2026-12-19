@@ -451,7 +451,7 @@ module CSR_unit#(
     	.clk(clk),
 		.rst(rst),
 		.en1(mepcEn),
-		.dataIn1(CSRWtiteData),
+		.dataIn1({CSRWtiteData[31:1], 1'b0}),
 		.en2(mepcEn2),
 		.dataIn2(mepcIn),
 		.dataOut(mepcData)
@@ -645,7 +645,7 @@ module CSR_unit#(
     	.clk(clk),
 		.rst(rst),
 		.en1(sepcEn),
-		.dataIn1(CSRWtiteData),
+		.dataIn1({CSRWtiteData[31:1], 1'b0}),
 		.en2(sepcEn2),
 		.dataIn2(sepcIn),
 		.dataOut(sepcData)
