@@ -159,11 +159,13 @@ module decompress_unit(
                         nzuimm[2]             = compressedInst[6];
                         nzuimm[3]             = compressedInst[5];
                         
-                        decompressInst[6:0]   = IMM;
-                        decompressInst[11:7]  = rd_prim_rs2_prim;
-                        decompressInst[14:12] = F3_ADDI;
-                        decompressInst[19:15] = REG_SP;
-                        decompressInst[31:20] = nzuimm;
+                        if (nzuimm != 12'b0) begin
+                            decompressInst[6:0]   = IMM;
+                            decompressInst[11:7]  = rd_prim_rs2_prim;
+                            decompressInst[14:12] = F3_ADDI;
+                            decompressInst[19:15] = REG_SP;
+                            decompressInst[31:20] = nzuimm;
+                        end
                     end
                     
                     C0_LW: begin
