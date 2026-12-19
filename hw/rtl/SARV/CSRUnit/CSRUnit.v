@@ -765,7 +765,6 @@ module CSR_unit#(
 	assign 	mimpidData 		= 32'b0;
 	assign 	mhartidData 	= HART_ID;
 	assign 	mconfigptrData 	= 32'b0;
-	assign 	misaData 		= 32'b0100_0000_0000_0000_1000_0001_0000_0110;
 	// misa: MXL=1 (RV32); A (Zaamo+Zalrsc), B (Zba+Zbb+Zbs), C, I, S, U implemented; M absent (Zmmul only: no divide).
 	assign 	misaData 		= 32'h4014_0107;
 
