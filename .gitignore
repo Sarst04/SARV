@@ -6,6 +6,7 @@ build/
 sim/*
 
 coremark/
+dhrystone/
 
 FreeRTOS/
 
@@ -16,5 +17,5 @@ verification/*.pyc
 yosys/
 
 website/
-.venv-docs/
+
 docs/Schematic/.$schematic.drawio.bkp
