@@ -10,10 +10,7 @@ Based on MicroPython **v1.26.1**. About 240 KB of code, 17 KB static RAM, about 
 Ubuntu 24.04 (on Windows use WSL):
 
 ```sh
-sudo apt install git make g++ python3 verilator \
-     gcc-riscv64-unknown-elf picolibc-riscv64-unknown-elf
-
-cd sw/micropython
+cd micropython
 make fetch        # clone MicroPython into build/micropython (skip if you have it, see MPY_DIR)
 make              # build the firmware -> <repo>/sim/instruction.hex
 make sim          # build the RTL simulator
