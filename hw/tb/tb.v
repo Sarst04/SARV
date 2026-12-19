@@ -21,6 +21,13 @@ module tb;
         end
     end
 
+`ifdef TRACE
+    initial begin
+        $dumpfile("dump.vcd");
+        $dumpvars(0, tb);
+    end
+`endif
+
     initial begin
         	rst = 1;
 			MEI = 0;

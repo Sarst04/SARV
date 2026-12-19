@@ -14,6 +14,11 @@
 VERILATOR ?= verilator
 +SEED     ?= 1
 THREADS   ?= 1
+TRACE 	  ?= 0
+
+ifeq ($(TRACE),1)
+TRACE_FLAGS := --trace --trace-depth 0 -DTRACE
+endif
 
 HW_DIR   := $(dir $(abspath $(lastword $(MAKEFILE_LIST))))
 ROOT_DIR := $(abspath $(HW_DIR)/..)
@@ -26,6 +31,7 @@ BIN      := $(OBJ_DIR)/$(TOP)
 RTL_CORE  := $(HW_DIR)/rtl/SARV
 MODELS    := $(HW_DIR)/models
 TB_DIR    := $(HW_DIR)/tb
+
 
 
 SV_SOURCES := \
@@ -112,6 +118,7 @@ COMMON_FLAGS := \
 	-Wno-DECLFILENAME
 
 VERILATOR_FLAGS := --binary $(COMMON_FLAGS) \
+	$(TRACE_FLAGS) \
 	-O3 \
 	-CFLAGS "-O3 -march=native -flto" \
 	-LDFLAGS "-flto"
