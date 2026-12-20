@@ -26,6 +26,7 @@ module CSR_unit#(
 	input  wire			illegalInstruction_C_i,
 
 	output wire			cleanPipe_C_o,
+	output wire			illegalInstruction_C_o,
 	output wire 		stallPipe_C_o,
 	output wire 		coldDownPipe_C_o,
 	output wire			changePCSrc_C_o,
@@ -196,6 +197,7 @@ module CSR_unit#(
 	
 	wire		illegalInstruction;
 	assign		illegalInstruction = (illegalInstruction_C_i | illegalCSRAccess ) & (~stallE_C_i);
+	assign		illegalInstruction_C_o = illegalInstruction;
 
 	wire [31:0]	illegalInstructionData;
 	assign		illegalInstructionData = {funct12_C_i, uimm_C_i, funct3_C_i, rdAddr_C_i, instOpcode_C_i};
@@ -384,8 +386,8 @@ module CSR_unit#(
 		.stimecmphEn(stimecmphEn)
 	);
 
-	localparam SSTATUS_MASK  =  32'h000C_0122;
-	localparam MSTATUS_WMASK =  32'h007E_19AA;
+	localparam SSTATUS_MASK  =  32'h0000_0122;
+	localparam MSTATUS_WMASK =  32'h0062_19AA;
  	triplePortRegister #(32, 32'b0) mstatus (
     	.clk(clk),
 		.rst(rst),
@@ -404,7 +406,7 @@ module CSR_unit#(
 		.rst(rst),
         .enable(medelegEn),
         .clear(1'b0),
-        .regIn({CSRWtiteData}),
+        .regIn({CSRWtiteData & 32'h0000_030C}),
         .regOut({medelegData})
 	);
 
@@ -413,7 +415,7 @@ module CSR_unit#(
 		.rst(rst),
         .enable(midelegEn),
         .clear(1'b0),
-        .regIn({CSRWtiteData}),
+        .regIn({CSRWtiteData & 32'h0000_0222}),
         .regOut({midelegData})
 	);
 
@@ -422,7 +424,7 @@ module CSR_unit#(
     	.clk(clk),
 		.rst(rst),
 		.en1(mieEn),
-		.dataIn1(CSRWtiteData),
+		.dataIn1(CSRWtiteData & 32'h0000_0AAA),
 		.en2(sieEn),
 		.dataIn2((CSRWtiteData & SIE_MASK & midelegData) | (mieData & ~SIE_MASK)),
 		.dataOut(mieData)
@@ -434,7 +436,7 @@ module CSR_unit#(
 		.rst(rst),
         .enable(mtvecEn),
         .clear(1'b0),
-        .regIn({CSRWtiteData}),
+        .regIn({CSRWtiteData[31:2], 1'b0, CSRWtiteData[0]}),
         .regOut({mtvecData})
 	);
 	
@@ -490,7 +492,7 @@ module CSR_unit#(
 		.dataIn3((CSRWtiteData & SIP_WRITE_MASK & midelegData) | (mipData & ~SIP_WRITE_MASK)),
 		.dataOut(mipData)
 	);
-	assign sipData = mipData & SIP_MASK;
+	assign sipData = mipData & SIP_MASK & midelegData;
 
  	CSR_dual_counter minstret(
     	.clk(clk),
@@ -523,7 +525,7 @@ module CSR_unit#(
 		.rst(rst),
         .enable(mcountinhibitEn),
         .clear(1'b0),
-        .regIn({CSRWtiteData}),
+        .regIn({CSRWtiteData & 32'hFFFF_FFFD}),
         .regOut({mcountinhibitData})
 	);
  	dualPortRegister #(4, 4'b0) mcpirate (
@@ -628,7 +630,7 @@ module CSR_unit#(
 		.rst(rst),
 		.enable(stvecEn),
 		.clear(1'b0),
-		.regIn(CSRWtiteData),
+		.regIn({CSRWtiteData[31:2], 1'b0, CSRWtiteData[0]}),
 		.regOut(stvecData)
 	);
 

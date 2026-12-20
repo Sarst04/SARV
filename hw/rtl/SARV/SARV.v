@@ -156,6 +156,7 @@ module SARV_Core #(
 	wire		instCountEn_E_o;
 	wire [ 1:0] writeBackSrcSelect_E_o;
 	wire 		regWrite_E_o;
+	wire 		regWrite_EC_o;
 	wire 		memWrite_E_o;
 	wire 		memRead_E_o;
 	wire [ 2:0] funct3_E_o;
@@ -308,6 +309,7 @@ module SARV_Core #(
 	wire		stallPipe_C_o;
 	wire		changeExeSrc_C_o;
 	wire		cleanPipe_C_o;
+	wire		illegalInstruction_C_o;
 	wire 		coldDownPipe_C_o;
 
 	// Data signal
@@ -640,6 +642,7 @@ module SARV_Core #(
 		.changePCSrc_C_o(changePCSrc_C_o_A_i),
 		.changeExeSrc_C_o(changeExeSrc_C_o),
 		.cleanPipe_C_o(cleanPipe_C_o),
+		.illegalInstruction_C_o(illegalInstruction_C_o),
 		.pmCounterEn_C_i(pmCounterEn_C_i),
 		.illegalInstruction_C_i(illegalInstruction_C_i),
 		
@@ -663,12 +666,13 @@ module SARV_Core #(
 	assign forwardDataE_D_i	=	exeResult_E_o;			// producer in Execute
 	assign forwardDataM_D_i	=	writeBackResult_S_o;	// producer in Memory (what enters WriteBack_Reg)
 
+	assign regWrite_EC_o	=	regWrite_E_o & ~illegalInstruction_C_o
 	register #(117) Memory_Reg (
         .clk(clk),
         .rst(rst),
         .enable(~stall_MX),
         .clear(clear_MX),
-        .regIn( {instCountEn_E_o, writeBackSrcSelect_E_o, regWrite_E_o, memWrite_E_o, memRead_E_o, funct3_E_o, funct5_E_o, stageSignalValid_E_o, atomic_E_o
+        .regIn( {instCountEn_E_o, writeBackSrcSelect_E_o, regWrite_EC_o, memWrite_E_o, memRead_E_o, funct3_E_o, funct5_E_o, stageSignalValid_E_o, atomic_E_o
 				 ,nextPC_E_o, exeResult_E_o, rs2Data_E_o, rd_E_o}),
 
         .regOut({instCountEn_M_i, writeBackSrcSelect_M_i, regWrite_M_i, memWrite_M_i, memRead_M_i, funct3_M_i, funct5_M_i, stageSignalValid_M_i, atomic_M_i
