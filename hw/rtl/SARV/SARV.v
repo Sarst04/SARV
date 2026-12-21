@@ -666,7 +666,8 @@ module SARV_Core #(
 	assign forwardDataE_D_i	=	exeResult_E_o;			// producer in Execute
 	assign forwardDataM_D_i	=	writeBackResult_S_o;	// producer in Memory (what enters WriteBack_Reg)
 
-	assign regWrite_EC_o	=	regWrite_E_o & ~illegalInstruction_C_o
+	assign regWrite_EC_o	=	regWrite_E_o & ~illegalInstruction_C_o;
+	
 	register #(117) Memory_Reg (
         .clk(clk),
         .rst(rst),
