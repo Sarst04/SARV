@@ -279,6 +279,8 @@ module CSR_unit#(
 	);
 
 	CSR_controller CSRController(
+		.tw(mstatusData[21]),
+		.tsr(mstatusData[22]),
 		.funct3(funct3_C_i),
 		.systemInst(systemInst_C_i & (~stallE_C_i)),
 		.operation(operation),
@@ -386,13 +388,15 @@ module CSR_unit#(
 		.stimecmphEn(stimecmphEn)
 	);
 
-	localparam SSTATUS_MASK  =  32'h0000_0122;
-	localparam MSTATUS_WMASK =  32'h0062_19AA;
+	localparam  SSTATUS_MASK  	=  32'h0000_0122;
+	localparam  MSTATUS_WMASK 	=  32'h0062_19AA;
+	wire [31:0] mstatusMasked   = (CSRWtiteData & MSTATUS_WMASK) | (mstatusData & ~MSTATUS_WMASK);
+	wire [31:0] mstatusCsrWrite = (mstatusMasked[12:11] == 2'b10) ? {mstatusMasked[31:13], mstatusData[12:11], mstatusMasked[10:0]} : mstatusMasked;
  	triplePortRegister #(32, 32'b0) mstatus (
     	.clk(clk),
 		.rst(rst),
 		.en1(mstatusEn),
-		.dataIn1((CSRWtiteData & MSTATUS_WMASK) | (mstatusData & ~MSTATUS_WMASK)),
+		.dataIn1(mstatusCsrWrite),
 		.en2(mstatusEn2),
 		.dataIn2(mstatusIn),
 		.en3(sstatusEn),
@@ -426,7 +430,7 @@ module CSR_unit#(
 		.en1(mieEn),
 		.dataIn1(CSRWtiteData & 32'h0000_0AAA),
 		.en2(sieEn),
-		.dataIn2((CSRWtiteData & SIE_MASK & midelegData) | (mieData & ~SIE_MASK)),
+		.dataIn2((CSRWtiteData & SIE_MASK & midelegData) | (mieData & ~(SIE_MASK & midelegData))),
 		.dataOut(mieData)
 	);
 	assign	sieData =  mieData & midelegData & SIE_MASK;
@@ -485,11 +489,11 @@ module CSR_unit#(
     	.clk(clk),
 		.rst(rst),
 		.en1(mipEn),
-		.dataIn1(CSRWtiteData),
+		.dataIn1((mipInput & ~SIP_WRITE_MASK) | (CSRWtiteData & SIP_WRITE_MASK)),
 		.en2(~mipEn),
 		.dataIn2((mipInput & ~SIP_WRITE_MASK) |(mipData & SIP_WRITE_MASK)),
 		.en3(sipEn),
-		.dataIn3((CSRWtiteData & SIP_WRITE_MASK & midelegData) | (mipData & ~SIP_WRITE_MASK)),
+		.dataIn3((CSRWtiteData & SIP_WRITE_MASK & midelegData) | (mipData & ~(SIP_WRITE_MASK & midelegData))),
 		.dataOut(mipData)
 	);
 	assign sipData = mipData & SIP_MASK & midelegData;

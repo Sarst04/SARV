@@ -26,6 +26,8 @@ module CSR_controller(
 	// Data signal
 	input  wire [11:0]	funct12,
 	input  wire [ 1:0]  curPriv,
+	input  wire 		tw,         // mstatus.TW:  WFI in S-mode is illegal
+	input  wire 		tsr,        // mstatus.TSR: SRET in S-mode is illegal
 	input  wire [ 4:0]  rs1Addr
 );
 
@@ -70,7 +72,9 @@ module CSR_controller(
     assign 		csrPrivilege 		= csrAddr[9:8];
 	
 	wire 		csrPrivilegeAllowed;
-    assign 		csrPrivilegeAllowed = csrPrivilege <= curPriv;
+    
+    wire        csrIsUserCounter    = (csrAddr[11:5] == 7'h60) | (csrAddr[11:5] == 7'h64);
+    assign 		csrPrivilegeAllowed = (csrPrivilege <= curPriv) & ~(csrIsUserCounter & (curPriv != PRIV_M));
 
     wire 		csrReadOnly;
     assign 		csrReadOnly 		= (csrAddr[11:10] == 2'b11);
@@ -111,7 +115,7 @@ module CSR_controller(
                         ebreak = 1'b1;
                     end
                     SRET: begin
-                        if ((curPriv == PRIV_S) || (curPriv == PRIV_M)) begin
+                        if ((curPriv == PRIV_M) || ((curPriv == PRIV_S) && !tsr)) begin
                             sret = 1'b1;
                         end else begin
                             illegalCSRAccess = 1'b1;
@@ -125,7 +129,11 @@ module CSR_controller(
                         end
                     end
                     WFI: begin
+                        if ((curPriv == PRIV_M) || ((curPriv == PRIV_S) && !tw)) begin
                             wfi = 1'b1;
+                        end else begin
+                            illegalCSRAccess = 1'b1;
+                        end
                     end
                     default: begin
                         illegalCSRAccess = 1'b1;
