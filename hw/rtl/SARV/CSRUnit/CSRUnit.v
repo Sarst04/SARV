@@ -96,6 +96,7 @@ module CSR_unit#(
 	wire		mtvalEn2;
 	wire		mipEn;
 	wire [31:0] mipData;
+	wire [31:0] mipHeld;
 
 	wire 		mcycleEn;
 	wire [31:0] mcycleData;
@@ -388,8 +389,8 @@ module CSR_unit#(
 		.stimecmphEn(stimecmphEn)
 	);
 
-	localparam  SSTATUS_MASK  	=  32'h0000_0122;
-	localparam  MSTATUS_WMASK 	=  32'h0062_19AA;
+	localparam SSTATUS_MASK  	=  32'h0000_0122;
+	localparam MSTATUS_WMASK 	=  32'h0062_19AA;
 	wire [31:0] mstatusMasked   = (CSRWtiteData & MSTATUS_WMASK) | (mstatusData & ~MSTATUS_WMASK);
 	wire [31:0] mstatusCsrWrite = (mstatusMasked[12:11] == 2'b10) ? {mstatusMasked[31:13], mstatusData[12:11], mstatusMasked[10:0]} : mstatusMasked;
  	triplePortRegister #(32, 32'b0) mstatus (
@@ -485,16 +486,21 @@ module CSR_unit#(
 	
 	localparam [31:0] SIP_MASK 			= 32'h0000_0222;
 	localparam [31:0] SIP_WRITE_MASK 	= 32'h0000_0002;
+	localparam [31:0] MIP_HOLD_MASK 	= 32'h0000_0222;
+	localparam [31:0] MIP_PIN_OR_MASK 	= 32'h0000_0220;
+	assign mipData 				= mipHeld | (mipInput & MIP_PIN_OR_MASK);
+	wire [31:0] mipHoldNext 	= ((mipHeld | (CSRWtiteData & ~mipData)) & ~(~CSRWtiteData & mipData)) & MIP_HOLD_MASK;
+	wire [31:0] sipWriteMask 	= SIP_WRITE_MASK & midelegData;
  	triplePortRegister #(32, 32'b0) mip (
     	.clk(clk),
 		.rst(rst),
 		.en1(mipEn),
-		.dataIn1((mipInput & ~SIP_WRITE_MASK) | (CSRWtiteData & SIP_WRITE_MASK)),
+		.dataIn1((mipInput & ~MIP_HOLD_MASK) | mipHoldNext),
 		.en2(~mipEn),
-		.dataIn2((mipInput & ~SIP_WRITE_MASK) |(mipData & SIP_WRITE_MASK)),
+		.dataIn2((mipInput & ~MIP_HOLD_MASK) | (mipHeld & MIP_HOLD_MASK)),
 		.en3(sipEn),
-		.dataIn3((CSRWtiteData & SIP_WRITE_MASK & midelegData) | (mipData & ~(SIP_WRITE_MASK & midelegData))),
-		.dataOut(mipData)
+		.dataIn3((mipInput & ~MIP_HOLD_MASK) | (((CSRWtiteData & sipWriteMask) | (mipHeld & ~sipWriteMask)) & MIP_HOLD_MASK)),
+		.dataOut(mipHeld)
 	);
 	assign sipData = mipData & SIP_MASK & midelegData;
 
