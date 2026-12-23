@@ -60,7 +60,8 @@ module CSR_read_unit(
 	input wire	[31:0] stimecmphData,
 
 
-	output reg  [31:0] selectedData
+	output reg  [31:0] selectedData,
+	output reg         csrExists
 );
 	
 	localparam  ucycle   		= 	12'hC00;
@@ -119,10 +120,29 @@ module CSR_read_unit(
 
 	localparam	stimecmp		=	12'h14D;
 	localparam	stimecmph		=	12'h15D;
+	
+	localparam	satp			=	12'h180;
+	localparam	mcounteren		=	12'h306;
+	localparam	scounteren		=	12'h106;
+
+	localparam  mhpmevent3      =   12'h323;
+	localparam  mhpmevent31     =   12'h33F;
+
+	localparam  mhpmcounter31   =   12'hB1F;
+
+	localparam  mhpmcounter3h   =   12'hB83;
+	localparam  mhpmcounter31h  =   12'hB9F;
+
+	localparam  hpmcounter3     =   12'hC03;
+	localparam  hpmcounter31    =   12'hC1F;
+
+	localparam  hpmcounter3h    =   12'hC83;
+	localparam  hpmcounter31h   =   12'hC9F;
 
 	
 	always @(*) begin
 		selectedData = 32'b0;
+		csrExists = 1'b1;
 		case (CSRAddr) 
 	    	ucycle			: selectedData = ucycleData;
     		utime			: selectedData = utimeData;
@@ -180,7 +200,14 @@ module CSR_read_unit(
 
 			stimecmp		: selectedData = stimecmpData;
 			stimecmph		: selectedData = stimecmphData;
-			default: ;
+
+			satp, mcounteren, scounteren : ;
+
+			default: csrExists = (CSRAddr >= mhpmevent3     && CSRAddr <= mhpmevent31)    ||
+			                     (CSRAddr >= mhpmcounter3   && CSRAddr <= mhpmcounter31)  ||
+			                     (CSRAddr >= mhpmcounter3h  && CSRAddr <= mhpmcounter31h) ||
+			                     (CSRAddr >= hpmcounter3    && CSRAddr <= hpmcounter31)   ||
+			                     (CSRAddr >= hpmcounter3h   && CSRAddr <= hpmcounter31h);
 		endcase
 	end
 endmodule

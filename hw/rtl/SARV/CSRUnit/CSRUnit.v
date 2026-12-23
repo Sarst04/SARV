@@ -49,6 +49,7 @@ module CSR_unit#(
 	wire [31:0]	CSRWtiteData;
 	wire [31:0]	CSRData;
 	wire [11:0]	CSRAddr;
+	wire		csrExists;
 
 	wire		STI;
 	wire [31:0]	mipInput;
@@ -280,6 +281,7 @@ module CSR_unit#(
 	);
 
 	CSR_controller CSRController(
+		.csrExists(csrExists),
 		.tw(mstatusData[21]),
 		.tsr(mstatusData[22]),
 		.funct3(funct3_C_i),
@@ -343,9 +345,9 @@ module CSR_unit#(
         .regOut({curPriv})
 	);
 
-	assign CSRAddr	=	(PassCSRAddr == 1'b1 ) ? funct12_C_i : 12'b0;
-	wire [11:0] CSRWriteAddr = (PassCSRAddr == 1'b1 && stallE_C_i == 1'b0) ? funct12_C_i : 12'b0;
-	assign CSRData  =	(PassCSRData == 1'b1 ) ? ( (CSRDataSelect == 1'b0 ) ?  rs1Data_C_i  : {27'b0, uimm_C_i} ) : 32'b0;
+	assign CSRAddr				=	(systemInst_C_i && funct3_C_i != 3'b0) ? funct12_C_i : 12'b0;
+	wire [11:0] CSRWriteAddr 	= (PassCSRAddr == 1'b1 && stallE_C_i == 1'b0) ? funct12_C_i : 12'b0;
+	assign CSRData  			=	(PassCSRData == 1'b1 ) ? ( (CSRDataSelect == 1'b0 ) ?  rs1Data_C_i  : {27'b0, uimm_C_i} ) : 32'b0;
 
 	CSR_write_unit CSRWriteUnit(
 		.operation(operation),
@@ -712,6 +714,7 @@ module CSR_unit#(
 
 	CSR_read_unit CSRReadUnit(
 		.CSRAddr(CSRAddr),
+		.csrExists(csrExists),
 
 		.ucycleData(ucycleData),
 		.ucyclehData(ucyclehData),

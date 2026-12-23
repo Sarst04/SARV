@@ -26,6 +26,7 @@ module CSR_controller(
 	// Data signal
 	input  wire [11:0]	funct12,
 	input  wire [ 1:0]  curPriv,
+	input  wire 		csrExists,
 	input  wire 		tw,         // mstatus.TW:  WFI in S-mode is illegal
 	input  wire 		tsr,        // mstatus.TSR: SRET in S-mode is illegal
 	input  wire [ 4:0]  rs1Addr
@@ -140,7 +141,7 @@ module CSR_controller(
                     end
                 endcase
             end else begin
-                if (!csrPrivilegeAllowed | !csrWriteAllowed) begin
+                if (!csrExists | !csrPrivilegeAllowed | !csrWriteAllowed) begin
                     illegalCSRAccess = 1'b1;
                 end
                 else begin
