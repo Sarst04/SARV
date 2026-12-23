@@ -64,21 +64,22 @@ module CSR_inter_interrupt_controller(
 	assign  irqReady			=	irqReadyM | irqReadyS;
 	assign  delegated			=  ~irqReadyM & irqReadyS;  
 
+	wire	[31:0]	readyInterrupt	=	irqReadyM ? acceptableMInterrupt : acceptableSInterrupt;
 
 	always @(*) begin
 		interruptCause	=	32'b0;
 		if (raiseInterrupt) begin
-			if (acceptableMInterrupt[11])		// MEI
+			if (readyInterrupt[11])			// MEI
 				interruptCause = {1'b1, 31'd11};
-			else if (acceptableMInterrupt[3])	// MSI
+			else if (readyInterrupt[3])		// MSI
 				interruptCause = {1'b1, 31'd3};
-			else if (acceptableMInterrupt[7])	// MTI
+			else if (readyInterrupt[7])		// MTI
 				interruptCause = {1'b1, 31'd7};
-			else if (acceptableSInterrupt[9] | acceptableMInterrupt[9])	// SEI
+			else if (readyInterrupt[9])		// SEI
 				interruptCause = {1'b1, 31'd9};
-			else if (acceptableSInterrupt[1] | acceptableMInterrupt[1])	// SSI
+			else if (readyInterrupt[1])		// SSI
 				interruptCause = {1'b1, 31'd1};
-			else if (acceptableSInterrupt[5] | acceptableMInterrupt[5])	// STI
+			else if (readyInterrupt[5])		// STI
 				interruptCause = {1'b1, 31'd5};
 		end
 	end
