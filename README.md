@@ -19,6 +19,7 @@ The core is written in Verilog HDL and targets FPGA and ASIC implementations. It
 - [Return Address Stack](docs/return_address_stack.md#return-address-stack)
 - [Verification of SARV](verification/README.md)
 - [ MicroPython on SARV](micropython/README.md)
+- [SARV formal verification](formal/README.md)
 
 ## ISA Support
 
@@ -133,6 +134,7 @@ Supervisor trap and interrupt handling is supported through the corresponding su
 | riscv-arch-test (RISCOF) | Pass|
 | Random differential testing | Pass |
 | riscv-dv (RTL vs Spike, incl. random interrupts) | Pass |
+| formal verification(riscv-formal) | Pass|
 
 
 ## Synthesis Results

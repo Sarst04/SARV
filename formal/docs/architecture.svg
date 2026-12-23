@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="600" viewBox="0 0 900 600" font-family="Helvetica, Arial, sans-serif">
+<defs><marker id="a" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto-start-reverse" markerUnits="userSpaceOnUse"><path d="M0,0 L10,4 L0,8 z" fill="#334155"/></marker></defs>
+<rect width="900" height="600" fill="#ffffff"/>
+<rect x="30" y="24" width="840" height="220" rx="10" fill="#ffffff" stroke="#475569" stroke-width="1.5" stroke-dasharray="7 5"/>
+<text x="46" y="48" font-size="14" font-weight="bold" fill="#0f172a" text-anchor="start">wrapper.sv</text>
+<rect x="60" y="72" width="220" height="140" rx="8" fill="#fef3c7" stroke="#b45309" stroke-width="1.5"/>
+<text x="170.0" y="138.0" font-size="15" font-weight="bold" fill="#0f172a" text-anchor="middle">Free environment</text>
+<text x="170.0" y="157.0" font-size="12" font-weight="normal" fill="#475569" text-anchor="middle">instructions, data, waits, IRQs</text>
+<rect x="420" y="60" width="420" height="166" rx="8" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.5"/>
+<text x="630.0" y="148.0" font-size="15" font-weight="bold" fill="#0f172a" text-anchor="middle"></text>
+<text x="630" y="84" font-size="15" font-weight="bold" fill="#0f172a" text-anchor="middle">Copy of SARV_Core</text>
+<rect x="440" y="104" width="180" height="100" rx="8" fill="#ffffff" stroke="#1d4ed8" stroke-width="1.5"/>
+<text x="530.0" y="150.0" font-size="15" font-weight="bold" fill="#0f172a" text-anchor="middle">hw/rtl/SARV</text>
+<text x="530.0" y="169.0" font-size="12" font-weight="normal" fill="#475569" text-anchor="middle">unmodified source</text>
+<rect x="640" y="104" width="180" height="100" rx="8" fill="#ffffff" stroke="#1d4ed8" stroke-width="1.5"/>
+<text x="730.0" y="150.0" font-size="15" font-weight="bold" fill="#0f172a" text-anchor="middle">RVFI trace</text>
+<text x="730.0" y="169.0" font-size="12" font-weight="normal" fill="#475569" text-anchor="middle">rvfi/</text>
+<line x1="280" y1="142" x2="420" y2="142" stroke="#334155" stroke-width="1.5" marker-end="url(#a)" marker-start="url(#a)"/>
+<text x="350" y="133" font-size="12" font-weight="normal" fill="#475569" text-anchor="middle">memory buses</text>
+<line x1="620" y1="154" x2="640" y2="154" stroke="#334155" stroke-width="1.5" marker-end="url(#a)"/>
+<path d="M730,204 L730,272 M250,272 L730,272" fill="none" stroke="#334155" stroke-width="1.5"/>
+<line x1="250" y1="272" x2="250" y2="302" stroke="#334155" stroke-width="1.5" marker-end="url(#a)"/>
+<line x1="650" y1="272" x2="650" y2="302" stroke="#334155" stroke-width="1.5" marker-end="url(#a)"/>
+<text x="450" y="264" font-size="12" font-weight="normal" fill="#475569" text-anchor="middle">RVFI: instruction, registers, PC, memory, CSRs</text>
+<rect x="60" y="302" width="380" height="80" rx="8" fill="#ecfdf5" stroke="#047857" stroke-width="1.5"/>
+<text x="250.0" y="338.0" font-size="15" font-weight="bold" fill="#0f172a" text-anchor="middle">riscv-formal checks</text>
+<text x="250.0" y="357.0" font-size="12" font-weight="normal" fill="#475569" text-anchor="middle">ISA models, consistency, memory, CSR</text>
+<rect x="460" y="302" width="380" height="80" rx="8" fill="#ecfdf5" stroke="#047857" stroke-width="1.5"/>
+<text x="650.0" y="338.0" font-size="15" font-weight="bold" fill="#0f172a" text-anchor="middle">SARV checks (props/)</text>
+<text x="650.0" y="357.0" font-size="12" font-weight="normal" fill="#475569" text-anchor="middle">WARL, interrupt mepc, minstret</text>
+<path d="M250,400 L730,400 M250,382 L250,400 M730,382 L730,400" fill="none" stroke="#334155" stroke-width="1.5"/>
+<line x1="450" y1="400" x2="450" y2="440" stroke="#334155" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="150" y="442" width="170" height="56" rx="8" fill="#f8fafc" stroke="#475569" stroke-width="1.5"/>
+<text x="235.0" y="466.0" font-size="15" font-weight="bold" fill="#0f172a" text-anchor="middle">SBY</text>
+<text x="235.0" y="485.0" font-size="12" font-weight="normal" fill="#475569" text-anchor="middle">one job per check</text>
+<rect x="365" y="442" width="170" height="56" rx="8" fill="#f8fafc" stroke="#475569" stroke-width="1.5"/>
+<text x="450.0" y="466.0" font-size="15" font-weight="bold" fill="#0f172a" text-anchor="middle">Yosys</text>
+<text x="450.0" y="485.0" font-size="12" font-weight="normal" fill="#475569" text-anchor="middle">builds the model</text>
+<rect x="580" y="442" width="170" height="56" rx="8" fill="#f8fafc" stroke="#475569" stroke-width="1.5"/>
+<text x="665.0" y="466.0" font-size="15" font-weight="bold" fill="#0f172a" text-anchor="middle">Bitwuzla</text>
+<text x="665.0" y="485.0" font-size="12" font-weight="normal" fill="#475569" text-anchor="middle">SMT solver</text>
+<line x1="320" y1="470" x2="365" y2="470" stroke="#334155" stroke-width="1.5" marker-end="url(#a)"/>
+<line x1="535" y1="470" x2="580" y2="470" stroke="#334155" stroke-width="1.5" marker-end="url(#a)"/>
+<path d="M665,498 L665,515" stroke="#334155" stroke-width="1.5"/>
+<rect x="470" y="532" width="180" height="46" rx="8" fill="#dcfce7" stroke="#15803d" stroke-width="1.5"/>
+<text x="560.0" y="560.0" font-size="15" font-weight="bold" fill="#0f172a" text-anchor="middle">PASS</text>
+<rect x="680" y="532" width="180" height="46" rx="8" fill="#fee2e2" stroke="#b91c1c" stroke-width="1.5"/>
+<text x="770.0" y="560.0" font-size="15" font-weight="bold" fill="#0f172a" text-anchor="middle">FAIL + waveform</text>
+<path d="M560,515 L770,515" stroke="#334155" stroke-width="1.5"/>
+<line x1="560" y1="515" x2="560" y2="532" stroke="#334155" stroke-width="1.5" marker-end="url(#a)"/>
+<line x1="770" y1="515" x2="770" y2="532" stroke="#334155" stroke-width="1.5" marker-end="url(#a)"/>
+</svg>
