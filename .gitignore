@@ -19,3 +19,5 @@ yosys/
 website/
 
 docs/Schematic/.$schematic.drawio.bkp
+
+sw-rust/target/
