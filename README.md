@@ -20,6 +20,7 @@ The core is written in Verilog HDL and targets FPGA and ASIC implementations. It
 - [Verification of SARV](verification/README.md)
 - [ MicroPython on SARV](micropython/README.md)
 - [SARV formal verification](formal/README.md)
+- [ Rust on SARV](sw-rust/README.md)
 
 ## ISA Support
 

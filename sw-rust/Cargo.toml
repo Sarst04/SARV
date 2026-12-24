@@ -1,0 +1,24 @@
+[package]
+name = "sarv"
+version = "0.1.0"
+edition = "2021"
+description = "Runtime and HAL for bare-metal Rust on the SARV RISC-V core"
+license = "CERN-OHL-S-2.0"
+
+[features]
+default = ["alloc"]
+# Heap allocator (Vec, String, Box, format!) using the RAM between .bss and the stack.
+alloc = []
+
+[dependencies]
+
+[profile.dev]
+opt-level = "s"   # keeps debug builds small; big programs still need --release
+panic = "abort"
+
+[profile.release]
+opt-level = 3       # use "s" or "z" if the program does not fit in ROM
+lto = true
+codegen-units = 1
+panic = "abort"
+debug = true        # symbols stay in the ELF only, they use no ROM
