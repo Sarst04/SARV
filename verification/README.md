@@ -290,9 +290,3 @@ A few generated programs are invalid (pygen sometimes uses `x0` or an unset regi
 an access fault and SARV has none), and they show up as `skipped`, not as failures. To look at a failing run again use
 `python3 riscv_dv/trace_diff.py build/riscv-dv-run/<test_seed>`; failing run directories are always kept.
 
-## Which one to run
-
-After a small RTL change, `make interrupt` and `make random` are usually enough to catch a mistake, and both are
-quick. Before you commit something that touches the CSR unit, the decoder or the pipeline control, add `make act4` and
-`make arch-test`. `make riscv-dv` is slower but it is the one that finds problems around traps and odd instruction
-sequences, so run it with a few hundred seeds once in a while.
