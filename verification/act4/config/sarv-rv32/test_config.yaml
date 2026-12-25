@@ -1,0 +1,10 @@
+# ACT4 framework configuration for SARV (RV32, M/S/U).
+# Paths are relative to this file. `make act4` does not use this file directly: it writes a copy to build/ with the compiler
+# prefix (ACT_CROSS) and the absolute paths filled in, so there is nothing to edit here to change the compiler.
+name: sarv-rv32
+compiler_exe: riscv64-unknown-elf-gcc  # executable name on $PATH or full path to executable
+objdump_exe: riscv64-unknown-elf-objdump
+ref_model_exe: sail_riscv_sim          # reference model that produces the expected results
+udb_config: sarv-rv32.yaml
+linker_script: link.ld
+dut_include_dir: .                     # directory containing rvmodel_macros.h and sail.json

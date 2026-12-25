@@ -2,7 +2,8 @@
 # SARV verification  (run from the verification/ directory; nothing needs chmod +x)
 #
 #   make random       random programs: RTL (Verilator) vs Spike, signature comparison   [default]
-#   make arch-test    riscv-arch-test via RISCOF: RTL vs Spike, per-instruction conformance
+#   make arch-test    riscv-arch-test 3.x (ACT3) via RISCOF: RTL vs Spike, per-instruction conformance
+#   make act4         riscv-arch-test 4.x (ACT4): self-checking tests, Sail is the reference model, no Spike
 #   make interrupt    directed, self-checking interrupt tests (no Spike needed): priorities, masking, timer,
 #                     vectored mode, S/U delegation, WFI, interrupt precision, pulses
 #   make riscv-dv     riscv-dv (Python generator) programs: RTL vs Spike, GPR write traces compared; the irq*
@@ -10,7 +11,7 @@
 #   make riscv-dv-setup  create the Python 3.12 venv the riscv-dv generator needs (once)
 #   make build        only build the RTL simulator
 #   make check-tools  verify verilator / RISC-V gcc / spike / python3 are available
-#   make clean        remove <repo>/build/verification (+ __pycache__ and ':Zone.Identifier' leftovers)
+#   make clean        remove <build> (verification/build by default) and __pycache__ / ':Zone.Identifier' leftovers
 #
 # Options, e.g.  make random SEEDS=1000 NINSTR=500 NOCSR=1 JOBS=8
 #   SEEDS=200 SEED0=1     number of random programs / first seed
@@ -40,12 +41,22 @@
 #   DV_SPIKE_ISA=rv32imc_zicsr_zicclsm   (irq tests run Spike with --priv=msu: SARV implements S and U mode)
 #   DV_IRQ_GAP=80              minimum clocks between two random interrupt pulses (irq tests)
 #   DV_GEN_OPTS="..."           extra riscv-dv generator options;  GEN_TIMEOUT/DUT_TIMEOUT/SIM_TICKS watchdogs
+# act4 only:
+#   ACT_EXT="I Zca"       only these extensions (default: everything the UDB config of act4/ selects)
+#   ACT_JOBS=<n>          parallel jobs when generating tests and when running them (default: number of CPUs)
+#   ACT_CROSS=<prefix>    RISC-V GCC prefix; ACT4 needs GCC >= 15 (default: the first of riscv64-/riscv32-unknown-elf-,
+#                         riscv-none-elf- whose gcc is new enough). test_config.yaml is copied into <build> with it filled in.
+#   ACT_DIR=<dir>         existing riscv-arch-test 4.x checkout (default: cloned into <build>/riscv-arch-test-act4)
+#   ACT_REF=<commit>      commit checked out after cloning (the one this config was written against)
+#   ACT_CLMUL=1           build the core with ENABLE_CARRY_LESS_MULTIPLIER=1 (Zbc). The core default is 0, then clmul*
+#                         just return rs1; if you use 0, take Zbc/Zbkc out of act4/config/sarv-rv32/sarv-rv32.yaml too
+#   ACT_ROM_BYTES=8388608 instruction ROM of the act4 simulator (has to match act4/config/sarv-rv32/link.ld and sail.json)
+#   ACT_WORK=<dir>        where the ELFs, logs and results.json go (default: <build>/act4)
 # arch-test only:
 #   ARCH_TEST_DIR=<dir>   existing riscv-arch-test 3.x checkout (default: cloned into <build>/riscv-arch-test)
 #   ARCH_TEST_TAG=3.10.0  tag cloned when ARCH_TEST_DIR does not exist
 #   ARCH_SUITES="I M B C Zicond privilege"   rv32i_m suites to run ("" = everything RISCOF selects: also A, pmp32)
-#   ARCH_EXCLUDE="div divu rem remu cebreak ebreak"   skipped tests: SARV has no divider, and EBREAK/C.EBREAK are not
-#                         implemented as a breakpoint exception (they raise 'illegal instruction'); remove them to see that
+#   ARCH_EXCLUDE="div divu rem remu"   tests that are skipped: SARV has no divider (Zmmul only)
 #   ARCH_ONLY="clui add"  run only these tests (base names), e.g. to re-run failures
 ################################################################################
 SHELL := /bin/bash
@@ -112,6 +123,28 @@ ARCH_SOC    := $(ARCH_OBJ)/SOC_arch.v
 ARCH_SRCS   := $(filter-out %/models/SOC.v,$(RTL_SRCS)) $(ARCH_SOC)
 ARCH_TB_BIN := $(ARCH_OBJ)/tb
 
+# simulator and settings for riscv-arch-test 4.x (ACT4): instruction ROM 8 MiB, Zbc switched on (patched copy of SOC.v)
+ACT_REF       ?= 507ed843c2f345105b8cec89ed5a4838a0cc281c
+ACT_DIR       ?= $(BUILD)/riscv-arch-test-act4
+ACT_WORK      ?= $(BUILD)/act4
+ACT_CONFIG    ?= $(VER_DIR)/act4/config/sarv-rv32/test_config.yaml
+ACT_CFG_DIR   := $(patsubst %/,%,$(dir $(abspath $(ACT_CONFIG))))
+ACT_GEN_CFG   := $(BUILD)/act4_test_config.yaml
+ACT_EXT       ?=
+ACT_JOBS      ?= $(shell nproc 2>/dev/null || echo 1)
+ACT_ROM_BYTES ?= 8388608
+ACT_CLMUL     ?= 1
+ACT_CROSS     ?= $(shell for p in riscv64-unknown-elf- riscv32-unknown-elf- riscv-none-elf-; do \
+                   v=$$(command -v $${p}gcc >/dev/null 2>&1 && $${p}gcc -dumpversion | cut -d. -f1); \
+                   [ -n "$$v" ] && [ "$$v" -ge 15 ] && { echo $$p; break; }; done)
+ACT_OBJ       := $(BUILD)/obj_act4
+ACT_SOC       := $(ACT_OBJ)/SOC_act4.v
+ACT_SRCS      := $(filter-out %/models/SOC.v,$(RTL_SRCS)) $(ACT_SOC)
+ACT_TB_BIN    := $(ACT_OBJ)/tb
+empty :=
+space := $(empty) $(empty)
+comma := ,
+
 VDEFS := $(if $(filter 1,$(SIG_FROM_MEM)),+define+SIG_FROM_MEM,)
 VWARN := -Wno-fatal -Wno-lint -Wno-style
 
@@ -124,9 +157,10 @@ export CROSS ISA SPIKE BUILD_DIR TB SEEDS SEED0 NINSTR NOCSR KEEP JOBS IRQ_ONLY 
 export DV_PYTHON DV_DIR DV_REF DV_TESTS DV_ITER DV_SEED0 DV_INSTR DV_TB DV_GEN_OPTS DV_SPIKE_ISA DV_IRQ_GAP
 export GEN_TIMEOUT DUT_TIMEOUT SIM_TICKS
 export SARV_TB ARCH_TEST_DIR ARCH_TEST_TAG ARCH_SUITES ARCH_EXCLUDE ARCH_ONLY
+export SARV_ACT_TB := $(ACT_TB_BIN)
 
 .DEFAULT_GOAL := random
-.PHONY: random arch-test interrupt riscv-dv riscv-dv-setup build check-tools check-tools-irq clean
+.PHONY: random arch-test act4 act4-sim act4-elfs act4-run act4-report check-tools-act4 interrupt riscv-dv riscv-dv-setup build check-tools check-tools-irq clean
 
 check-tools:
 	@ok=1; \
@@ -171,13 +205,61 @@ $(ARCH_TB_BIN): $(ARCH_SRCS) $(TB_SRC)
 build: check-tools $(TB_BIN)
 
 random: check-tools $(TB_BIN)
-	@$(PYTHON) $(VER_DIR)/random_test/run_random.py
+	@$(PYTHON) $(VER_DIR)/custom_random_test/run_random.py
 
 interrupt: check-tools-irq $(TB_BIN)
-	@$(PYTHON) $(VER_DIR)/interrupt_test/run_interrupt.py
+	@$(PYTHON) $(VER_DIR)/custom_interrupt_test/run_interrupt.py
 
 arch-test: check-tools $(ARCH_TB_BIN)
-	@$(PYTHON) $(VER_DIR)/arch_test/run_arch_test.py
+	@$(PYTHON) $(VER_DIR)/act3_RISCOF/run_arch_test.py
+
+# ---- riscv-arch-test 4.x (ACT4) ----------------------------------------------------------------------------------
+$(ACT_SOC): $(ROOT)/hw/models/SOC.v
+	@mkdir -p $(ACT_OBJ)
+	tr -d '\r' < $< | sed -E \
+	  -e "s/(INSTRUCTION_MEMORY_END_ADDR[[:space:]]*=[[:space:]]*INSTRUCTION_MEMORY_BASE_ADDR[[:space:]]*\+[[:space:]]*32'd)[0-9]+/\1$(ACT_ROM_BYTES)/" \
+	  -e "s/SARV_Core Core\(/SARV_Core #(.ENABLE_CARRY_LESS_MULTIPLIER($(ACT_CLMUL))) Core(/" > $@
+	@grep -q "32'd$(ACT_ROM_BYTES)" $@ || { echo "act4: could not patch the ROM size in SOC.v"; exit 1; }
+	@grep -q "ENABLE_CARRY_LESS_MULTIPLIER($(ACT_CLMUL))" $@ || { echo "act4: could not patch the core parameters in SOC.v"; exit 1; }
+
+$(ACT_TB_BIN): $(ACT_SRCS) $(TB_SRC)
+	$(VERILATOR) --binary --timing --sv --top-module tb $(VWARN) -Wno-BLKLOOPINIT -O1 $(VFLAGS) \
+		--Mdir $(ACT_OBJ) -o tb $(ACT_SRCS) $(TB_SRC)
+
+check-tools-act4:
+	@command -v $(VERILATOR) >/dev/null || { echo "act4: verilator not found"; exit 1; }
+	@command -v uv >/dev/null || { echo "act4: uv not found (https://docs.astral.sh/uv/)"; exit 1; }
+	@command -v sail_riscv_sim >/dev/null || { echo "act4: sail_riscv_sim not found (0.17.1, see act4/README.md)"; exit 1; }
+	@[ -n "$(ACT_CROSS)" ] || { echo "act4: no RISC-V GCC >= 15 found (ACT4 refuses older ones); set ACT_CROSS=<prefix>"; exit 1; }
+	@v=$$($(ACT_CROSS)gcc -dumpversion | cut -d. -f1); [ "$$v" -ge 15 ] || { echo "act4: $(ACT_CROSS)gcc is version $$v, ACT4 needs >= 15"; exit 1; }
+
+# test_config.yaml with the compiler prefix and the (relative) paths filled in; only rewritten when it changes, so
+# the ACT4 build cache is not invalidated on every run
+$(ACT_GEN_CFG): $(ACT_CONFIG) check-tools-act4
+	@mkdir -p $(BUILD)
+	@sed -E -e 's@^compiler_exe:[^#]*@compiler_exe: $(ACT_CROSS)gcc  @' \
+	        -e 's@^objdump_exe:[^#]*@objdump_exe: $(ACT_CROSS)objdump  @' \
+	        -e 's@^(udb_config|linker_script|dut_include_dir): *([^ #]+)@\1: $(ACT_CFG_DIR)/\2@' $< > $@.new
+	@if cmp -s $@.new $@; then rm -f $@.new; else mv $@.new $@; fi
+
+act4-sim: check-tools-act4 $(ACT_TB_BIN)
+
+act4-elfs: $(ACT_GEN_CFG)
+	@if [ ! -d "$(ACT_DIR)/.git" ]; then \
+	  git clone https://github.com/riscv/riscv-arch-test "$(ACT_DIR)" && git -C "$(ACT_DIR)" checkout -q $(ACT_REF); fi
+	cd "$(ACT_DIR)" && uv sync
+	$(MAKE) -C "$(ACT_DIR)" CONFIG_FILES="$(ACT_GEN_CFG)" WORKDIR="$(ACT_WORK)" JOBS=$(ACT_JOBS) \
+	  $(if $(strip $(ACT_EXT)),EXTENSIONS="$(subst $(space),$(comma),$(strip $(ACT_EXT)))",) elfs
+
+act4-run: $(ACT_TB_BIN)
+	@$(PYTHON) $(VER_DIR)/act4/run_act4.py run --workdir "$(ACT_WORK)" --jobs $(ACT_JOBS)
+
+act4-report:
+	@$(PYTHON) $(VER_DIR)/act4/run_act4.py report --workdir "$(ACT_WORK)"
+
+act4: act4-sim act4-elfs
+	@$(MAKE) --no-print-directory act4-run
+	@$(MAKE) --no-print-directory act4-report
 
 riscv-dv-setup:
 	$(DV_PYTHON_BASE) -m venv $(DV_VENV)

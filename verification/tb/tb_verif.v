@@ -13,7 +13,7 @@
 //            memory-model internals).  Define SIG_FROM_MEM to read it from
 //            soc.DataMem.memory instead.
 //  * IRQ   : an interrupt injector at 0x3000_0000 (see below) lets a program drive the MEI/MSI/SEI pins
-//            with ordinary stores (used by verification/interrupt_test).  MTI comes from the CLINT model.
+//            with ordinary stores (used by verification/custom_interrupt_test).  MTI comes from the CLINT model.
 //  * +timeout=<ticks> : watchdog (default 20,000,000 ticks); prints TB_TIMEOUT.
 //  * +tohost=<hex addr> : (riscv-dv flow) a committed non-zero write to this address ends the simulation, like
 //            riscv-dv's `sw gp, tohost`.  Prints "TB_TOHOST: address=.. value=.." and TB_PASS (value 1) or TB_FAIL.
@@ -25,7 +25,7 @@
 //            Compile with +define+TB_TRACE_REGS to also get the register-write trace; the summary line
 //            "TB_IRQ: pulses=<n> taken=<n>" is printed at the end.
 //
-// Keep SIG_BASE/SIG_WORDS in sync with random_test/*.ld and arch_test/sarv/env/link.ld.
+// Keep SIG_BASE/SIG_WORDS in sync with custom_random_test/*.ld and act3_RISCOF/sarv/env/link.ld.
 ////////////////////////////////////////////////////////////////////////////////
 module tb;
 	localparam [31:0] SIG_BASE  = 32'h8000_1000;
@@ -101,6 +101,11 @@ module tb;
 	localparam [31:0] IRQ_VAL   = 32'h3000_0004;
 	localparam [31:0] IRQ_WIDTH = 32'h3000_0008;
 	localparam [31:0] IRQ_DELAY = 32'h3000_000C;
+	//   IRQ_SET   0x3000_0010  pins |= data  (bit0 = MEI, bit1 = MSI, bit2 = SEI; the other pins are not touched)
+	//   IRQ_CLR   0x3000_0014  pins &= ~data
+	//   (SET/CLR are what the ACT4 flow uses: it has to raise and clear the pins independently)
+	localparam [31:0] IRQ_SET   = 32'h3000_0010;
+	localparam [31:0] IRQ_CLR   = 32'h3000_0014;
 
 	reg [2:0]  irq_pins  = 3'b000;
 	reg [2:0]  irq_val   = 3'b000;
@@ -184,6 +189,8 @@ module tb;
 				IRQ_VAL:   irq_val   <= soc.MemoryWriteData[2:0];
 				IRQ_WIDTH: irq_width <= soc.MemoryWriteData;
 				IRQ_DELAY: irq_delay <= soc.MemoryWriteData;
+				IRQ_SET:   irq_pins  <= irq_pins | soc.MemoryWriteData[2:0];
+				IRQ_CLR:   irq_pins  <= irq_pins & ~soc.MemoryWriteData[2:0];
 				default: ;
 			endcase
 		end

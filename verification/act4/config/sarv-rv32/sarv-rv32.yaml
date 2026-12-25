@@ -1,0 +1,155 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/riscv/riscv-unified-db/main/spec/schemas/config_schema.json
+# SPDX-License-Identifier: Apache-2.0
+#
+# UDB architecture configuration for SARV (see README.md, docs/csr_interrupts.md and hw/rtl/SARV/CSRUnit).
+#
+# ISA: rv32i_zmmul_zca_zcb_zba_zbb_zbs_zbc_zicond_zicsr_zicntr_zihintpause + M/S/U modes.
+# Where SARV does not follow a ratified extension, the extension is not declared (listed at the end),
+# so ACT4 only tests what SARV claims.
+---
+$schema: config_schema.json#
+kind: architecture configuration
+type: fully configured
+name: sarv-rv32
+description: SARV 32-bit RISC-V core - RV32I, Zmmul, C (Zca, Zcb), B (Zba, Zbb, Zbs), Zbc, Zicond, Zicsr, Zicntr, M/S/U modes
+implemented_extensions:
+  - { name: I, version: "= 2.1" }
+  - { name: Zmmul, version: "= 1.0.0" }
+  - { name: C, version: "= 2.0" }
+  - { name: Zca, version: "= 1.0.0" }
+  - { name: Zcb, version: "= 1.0.0" }
+  - { name: B, version: "= 1.0.0" }
+  - { name: Zba, version: "= 1.0.0" }
+  - { name: Zbb, version: "= 1.0.0" }
+  - { name: Zbs, version: "= 1.0.0" }
+  - { name: Zbc, version: "= 1.0.0" }
+  - { name: Zbkc, version: "= 1.0.0" } # clmul/clmulh, a subset of Zbc
+  - { name: Zicond, version: "= 1.0.0" }
+  - { name: Zicsr, version: "= 2.0" }
+  - { name: Zicntr, version: "= 2.0" }
+  - { name: Zihintpause, version: "= 2.0.0" }
+  - { name: U, version: "= 1.0.0" }
+  - { name: S, version: "= 1.11.0" }
+  - { name: Sm, version: "= 1.11.0" }
+  #
+  # Deliberately NOT declared (SARV does not implement them, or not as specified):
+  #   A / Zaamo / Zalrsc  the core only passes atomics to the memory system (the `atomic` pins of SARV_Core);
+  #              this repository's SoC (hw/models/SOC.v) has no data cache / AMO unit behind them, so they cannot run here
+  #   M          no divider (Zmmul only); misa.M is 0
+  #   Zihpm      mhpmcounter3-9 exist (12 bits by default) but there are no mhpmevent CSRs
+  #   Zifencei   not part of the documented ISA
+  #   Sm >= 1.12 no mstatush, no menvcfg (ACT4 boot code writes them for Sm >= 1.12)
+  #   Sv32/Svbare  there is no satp CSR (see README.md in this directory)
+
+params:
+  MXLEN: 32
+  PHYS_ADDR_WIDTH: 32
+  M_MODE_ENDIANNESS: little
+  U_MODE_ENDIANNESS: little
+  S_MODE_ENDIANNESS: little
+  UXLEN: [32]
+  SXLEN: [32]
+
+  # misa is the constant 0x4014_0107 (CSRUnit.v): A, B, C, I, S, U. Not writable.
+  MISA_CSR_IMPLEMENTED: true
+  MUTABLE_MISA_B: false
+  MUTABLE_MISA_C: false
+  MUTABLE_MISA_S: false
+  MUTABLE_MISA_U: false
+  NON_STANDARD_EXTENSION_IMPLEMENTED: false # custom CSRs mcpirate/mcpictrl exist, misa.X is 0
+
+  # mvendorid = 0, marchid = 0x37, mimpid = 0, mhartid = 0 (CSRUnit.v); mconfigptr (Sm 1.12) is not declared
+  VENDOR_ID_BANK: 0x0
+  VENDOR_ID_OFFSET: 0x0
+  MARCHID_IMPLEMENTED: true
+  ARCH_ID_VALUE: 0x37
+  MIMPID_IMPLEMENTED: true
+  IMP_ID_VALUE: 0x0
+
+  PRECISE_SYNCHRONOUS_EXCEPTIONS: true
+
+  TRAP_ON_ECALL_FROM_M: true
+  TRAP_ON_ECALL_FROM_S: true
+  TRAP_ON_ECALL_FROM_U: true
+  TRAP_ON_EBREAK: true
+  TRAP_ON_UNIMPLEMENTED_INSTRUCTION: true
+  TRAP_ON_RESERVED_INSTRUCTION: true
+  TRAP_ON_UNIMPLEMENTED_CSR: true
+  TRAP_ON_ILLEGAL_WLRL: false
+
+  # mtval / stval
+  REPORT_VA_IN_MTVAL_ON_BREAKPOINT: true
+  REPORT_VA_IN_MTVAL_ON_LOAD_MISALIGNED: false
+  REPORT_VA_IN_MTVAL_ON_STORE_AMO_MISALIGNED: false
+  REPORT_VA_IN_MTVAL_ON_INSTRUCTION_MISALIGNED: false
+  REPORT_VA_IN_MTVAL_ON_LOAD_ACCESS_FAULT: false
+  REPORT_VA_IN_MTVAL_ON_STORE_AMO_ACCESS_FAULT: false
+  REPORT_VA_IN_MTVAL_ON_INSTRUCTION_ACCESS_FAULT: false
+  REPORT_VA_IN_MTVAL_ON_LOAD_PAGE_FAULT: false
+  REPORT_VA_IN_MTVAL_ON_STORE_AMO_PAGE_FAULT: false
+  REPORT_VA_IN_MTVAL_ON_INSTRUCTION_PAGE_FAULT: false
+  REPORT_ENCODING_IN_MTVAL_ON_ILLEGAL_INSTRUCTION: true
+  MTVAL_WIDTH: 32
+  REPORT_VA_IN_STVAL_ON_BREAKPOINT: true
+  REPORT_VA_IN_STVAL_ON_LOAD_MISALIGNED: false
+  REPORT_VA_IN_STVAL_ON_STORE_AMO_MISALIGNED: false
+  REPORT_VA_IN_STVAL_ON_INSTRUCTION_MISALIGNED: false
+  REPORT_VA_IN_STVAL_ON_LOAD_ACCESS_FAULT: false
+  REPORT_VA_IN_STVAL_ON_STORE_AMO_ACCESS_FAULT: false
+  REPORT_VA_IN_STVAL_ON_INSTRUCTION_ACCESS_FAULT: false
+  REPORT_VA_IN_STVAL_ON_LOAD_PAGE_FAULT: false
+  REPORT_VA_IN_STVAL_ON_STORE_AMO_PAGE_FAULT: false
+  REPORT_VA_IN_STVAL_ON_INSTRUCTION_PAGE_FAULT: false
+  REPORT_ENCODING_IN_STVAL_ON_ILLEGAL_INSTRUCTION: true
+  STVAL_WIDTH: 32
+
+  # Misaligned loads/stores are executed in hardware.
+  MISALIGNED_LDST: true
+  MISALIGNED_LDST_EXCEPTION_PRIORITY: high
+
+  # Interrupts: MEI/MSI/SEI are core pins, MTI comes from the CLINT, STI from Sstc-style stimecmp
+  MEI_INTR_IMPL: true
+  MSI_INTR_IMPL: true
+  MTI_INTR_IMPL: true
+  SEI_INTR_IMPL: true
+  SSI_INTR_IMPL: true
+  STI_INTR_IMPL: true
+
+  WFI_U_MODE: false
+  WFI_FINITE: false
+
+  # mtvec / stvec: direct and vectored, no extra alignment (docs/csr_interrupts.md)
+  MTVEC_ACCESS: rw
+  MTVEC_MODES: [0, 1]
+  MTVEC_BASE_ALIGNMENT_DIRECT: 4
+  MTVEC_BASE_ALIGNMENT_VECTORED: 4
+  MTVEC_ILLEGAL_WRITE_BEHAVIOR: custom
+  STVEC_MODES: [0, 1]
+  STVEC_BASE_ALIGNMENT_VECTORED: 4
+
+  PMA_GRANULARITY: 2
+  NUM_PMP_ENTRIES: 0
+
+  # Counters: mcycle/minstret/mcountinhibit exist; the time CSR reads the CLINT mtime.
+  # There is no mcounteren/scounteren; the hpm counters are described under "not declared" above.
+  TIME_CSR_IMPLEMENTED: true
+  MCOUNTINHIBIT_IMPLEMENTED: true
+  HPM_COUNTER_EN: [false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false]
+  COUNTINHIBIT_EN: [true, false, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false]
+  MCOUNTENABLE_EN: [false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false]
+  SCOUNTENABLE_EN: [false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false]
+
+  # S-mode without address translation
+  ASID_WIDTH: 0
+  SATP_MODE_BARE: true
+  MSTATUS_VS_LEGAL_VALUES: [0]
+  MEDELEG_DELEGATABLE: [false, false, true, true, false, false, false, false, true, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false]
+  # Delegatable interrupts: SSI (1), STI (5), SEI (9)
+  MIDELEG_DELEGATABLE: [false, true, false, false, false, true, false, false, false, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false]
+  # mstatus.FS/VS/XS/SD are read-only zero (no F/V): README, verification/README.md
+  MSTATUS_FS_LEGAL_VALUES: [0]
+  # Misaligned loads/stores run in hardware, not atomically
+  MISALIGNED_MAX_ATOMICITY_GRANULE_SIZE: 0
+  MISALIGNED_SPLIT_STRATEGY: sequential_bytes
+  # NOTE: SARV has no satp and no sfence.vma; to be confirmed on the RTL
+  TRAP_ON_SFENCE_VMA_WHEN_SATP_MODE_IS_READ_ONLY: true
