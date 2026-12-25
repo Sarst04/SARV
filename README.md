@@ -136,6 +136,7 @@ Supervisor trap and interrupt handling is supported through the corresponding su
 | Random differential testing | Pass |
 | riscv-dv (RTL vs Spike, incl. random interrupts) | Pass |
 | formal verification(riscv-formal) | Pass|
+| ACT4 | Pass|
 
 
 ## Synthesis Results
