@@ -20,7 +20,7 @@ sys.path.insert(0, str(HERE.parent))
 import lib  # noqa: E402
 
 E = os.environ
-BUILD = Path(E["BUILD_DIR"]) / "arch_test"
+BUILD = Path(E["BUILD_DIR"]) / "act3_RISCOF"
 WORK = BUILD / "work"
 ARCH_DIR = Path(E["ARCH_TEST_DIR"])
 TAG = E.get("ARCH_TEST_TAG", "3.10.0")

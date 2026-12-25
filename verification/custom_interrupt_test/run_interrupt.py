@@ -28,7 +28,7 @@ ONLY = E.get("IRQ_ONLY", "").split()
 SIM_TICKS = int(E.get("IRQ_SIM_TICKS") or 8000000)
 DUT_TIMEOUT = int(E.get("DUT_TIMEOUT") or 300)
 KEEP = E.get("KEEP", "0") == "1"
-LD = HERE.parent / "random_test" / "dut.ld"
+LD = HERE.parent / "custom_random_test" / "dut.ld"
 JOBS = lib.cpu_jobs()
 
 PASS_MAGIC, FAIL_MAGIC = 0x600D600D, 0xBAD0BAD0
