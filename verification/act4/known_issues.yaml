@@ -31,9 +31,3 @@
 - test: Sm_Zicntr-
   reason: "minstret count (3 causes found, fix known, not applied)"
 
-# The test stores 42 to mtime and wants the time CSR to read exactly one tick later. On this RTL the offset between a
-# store to mtime and a read of time moves a lot with the surrounding code, from about -35 ticks (store not yet
-# visible) to +200, because of the random memory wait states of the testbench and the CLINT write latency.
-# Not fixable with a small RTL change.
-- test: Sm_Zicntr_mtime-
-  reason: "needs exactly one tick between a store to mtime and a time read; the RTL offset depends on timing"
