@@ -20,6 +20,8 @@
 #   KEEP=0|1              keep run directories of passing seeds (failing ones are always kept)
 #   JOBS=<n>              parallel tests (default: number of CPUs)
 #   FAST_MEM=0|1          1 = minimal memory delays (patches a copy of hw/models/SOC.v)
+#   CLMUL=0|1             ENABLE_CARRY_LESS_MULTIPLIER of the simulated core (default 1). The random and arch tests
+#                         use clmul*, so with 0 they mismatch: the core then just returns rs1
 #   SPIKE=spike           path to Spike (build supporting the ISA below)
 #   CROSS=<prefix>        toolchain prefix, auto-detected (riscv32-/riscv64-unknown-elf-, riscv-none-elf-)
 #   ISA=...               -march / Spike --isa string for the random programs
@@ -71,6 +73,7 @@ NINSTR ?= 300
 NOCSR ?= 0
 KEEP ?= 0
 FAST_MEM ?= 0
+CLMUL ?= 1
 SIG_FROM_MEM ?= 0
 
 PYTHON    ?= python3
@@ -95,7 +98,7 @@ DV_IRQ_GAP ?= 80
 GEN_TIMEOUT ?= 300
 DUT_TIMEOUT ?= 300
 SIM_TICKS   ?= 50000000
-DV_OBJ    := $(BUILD)/obj_riscv_dv
+DV_OBJ    := $(BUILD)/obj_riscv_dv_clmul$(CLMUL)
 DV_TB     := $(DV_OBJ)/tb
 
 ARCH_TEST_DIR ?= $(BUILD)/riscv-arch-test
@@ -106,19 +109,26 @@ ARCH_EXCLUDE  ?= div divu rem remu
 RTL_SRCS := $(shell find $(ROOT)/hw/rtl $(ROOT)/hw/models -name '*.v' 2>/dev/null | sort)
 TB_SRC   := $(VER_DIR)/tb/tb_verif.v
 
+# The core's default leaves Zbc off, so every simulator is built from a copy of SOC.v that sets the parameter.
+# set_clmul(value): sed expression;  check_clmul(value): fail if SOC.v no longer matches the pattern
+set_clmul   = -e 's/SARV_Core Core\(/SARV_Core \#(.ENABLE_CARRY_LESS_MULTIPLIER($(1))) Core(/'
+check_clmul = @grep -q 'ENABLE_CARRY_LESS_MULTIPLIER($(1))' $@ || { echo "ERROR: cannot set the core parameters in SOC.v"; rm -f $@; exit 1; }
+RTL_NO_SOC  := $(filter-out %/models/SOC.v,$(RTL_SRCS))
+
 # simulator for the random tests
 ifeq ($(FAST_MEM),1)
-  OBJ := $(BUILD)/obj_fast
-  SOC_FAST := $(OBJ)/SOC_fast.v
-  SIM_SRCS := $(filter-out %/models/SOC.v,$(RTL_SRCS)) $(SOC_FAST)
+  OBJ := $(BUILD)/obj_fast_clmul$(CLMUL)
+  FAST_SED := -e 's/(MIN_DELAY[[:space:]]*=[[:space:]]*)[0-9]+/\11/' -e 's/(MAX_DELAY[[:space:]]*=[[:space:]]*)[0-9]+/\10/'
 else
-  OBJ := $(BUILD)/obj
-  SIM_SRCS := $(RTL_SRCS)
+  OBJ := $(BUILD)/obj_clmul$(CLMUL)
+  FAST_SED :=
 endif
-TB_BIN := $(OBJ)/tb
+SOC_SIM  := $(OBJ)/SOC_sim.v
+SIM_SRCS := $(RTL_NO_SOC) $(SOC_SIM)
+TB_BIN   := $(OBJ)/tb
 
 # simulator for riscv-arch-test: instruction ROM enlarged to 2 MiB (patched copy of SOC.v)
-ARCH_OBJ    := $(BUILD)/obj_arch
+ARCH_OBJ    := $(BUILD)/obj_arch_clmul$(CLMUL)
 ARCH_SOC    := $(ARCH_OBJ)/SOC_arch.v
 ARCH_SRCS   := $(filter-out %/models/SOC.v,$(RTL_SRCS)) $(ARCH_SOC)
 ARCH_TB_BIN := $(ARCH_OBJ)/tb
@@ -133,7 +143,7 @@ ACT_GEN_CFG   := $(BUILD)/act4_test_config.yaml
 ACT_EXT       ?=
 ACT_JOBS      ?= $(shell nproc 2>/dev/null || echo 1)
 ACT_ROM_BYTES ?= 8388608
-ACT_CLMUL     ?= 1
+ACT_CLMUL     ?= $(CLMUL)
 ACT_CROSS     ?= $(shell for p in riscv64-unknown-elf- riscv32-unknown-elf- riscv-none-elf-; do \
                    v=$$(command -v $${p}gcc >/dev/null 2>&1 && $${p}gcc -dumpversion | cut -d. -f1); \
                    [ -n "$$v" ] && [ "$$v" -ge 15 ] && { echo $$p; break; }; done)
@@ -179,9 +189,10 @@ check-tools-irq:
 	[ $$ok = 1 ]
 
 # simulators
-$(SOC_FAST): $(ROOT)/hw/models/SOC.v
+$(SOC_SIM): $(ROOT)/hw/models/SOC.v
 	@mkdir -p $(OBJ)
-	tr -d '\r' < $< | sed -E 's/(MIN_DELAY[[:space:]]*=[[:space:]]*)[0-9]+/\11/; s/(MAX_DELAY[[:space:]]*=[[:space:]]*)[0-9]+/\10/' > $@
+	tr -d '\r' < $< | sed -E $(call set_clmul,$(CLMUL)) $(FAST_SED) > $@
+	$(call check_clmul,$(CLMUL))
 
 $(TB_BIN): $(SIM_SRCS) $(TB_SRC)
 	@mkdir -p $(OBJ)
@@ -190,8 +201,9 @@ $(TB_BIN): $(SIM_SRCS) $(TB_SRC)
 
 $(ARCH_SOC): $(ROOT)/hw/models/SOC.v
 	@mkdir -p $(ARCH_OBJ)
-	tr -d '\r' < $< | sed -E "s/(INSTRUCTION_MEMORY_END_ADDR[[:space:]]*=[[:space:]]*INSTRUCTION_MEMORY_BASE_ADDR[[:space:]]*\+[[:space:]]*32'd)[0-9]+/\12097152/" > $@
+	tr -d '\r' < $< | sed -E -e "s/(INSTRUCTION_MEMORY_END_ADDR[[:space:]]*=[[:space:]]*INSTRUCTION_MEMORY_BASE_ADDR[[:space:]]*\+[[:space:]]*32'd)[0-9]+/\12097152/" $(call set_clmul,$(CLMUL)) > $@
 	@grep -q 2097152 $@ || { echo "ERROR: cannot enlarge the instruction memory (INSTRUCTION_MEMORY_END_ADDR pattern not found in SOC.v)"; rm -f $@; exit 1; }
+	$(call check_clmul,$(CLMUL))
 ifeq ($(FAST_MEM),1)
 	sed -i -E 's/(MIN_DELAY[[:space:]]*=[[:space:]]*)[0-9]+/\11/; s/(MAX_DELAY[[:space:]]*=[[:space:]]*)[0-9]+/\10/' $@
 endif
@@ -218,9 +230,9 @@ $(ACT_SOC): $(ROOT)/hw/models/SOC.v
 	@mkdir -p $(ACT_OBJ)
 	tr -d '\r' < $< | sed -E \
 	  -e "s/(INSTRUCTION_MEMORY_END_ADDR[[:space:]]*=[[:space:]]*INSTRUCTION_MEMORY_BASE_ADDR[[:space:]]*\+[[:space:]]*32'd)[0-9]+/\1$(ACT_ROM_BYTES)/" \
-	  -e "s/SARV_Core Core\(/SARV_Core #(.ENABLE_CARRY_LESS_MULTIPLIER($(ACT_CLMUL))) Core(/" > $@
+	  $(call set_clmul,$(ACT_CLMUL)) > $@
 	@grep -q "32'd$(ACT_ROM_BYTES)" $@ || { echo "act4: could not patch the ROM size in SOC.v"; exit 1; }
-	@grep -q "ENABLE_CARRY_LESS_MULTIPLIER($(ACT_CLMUL))" $@ || { echo "act4: could not patch the core parameters in SOC.v"; exit 1; }
+	$(call check_clmul,$(ACT_CLMUL))
 
 $(ACT_TB_BIN): $(ACT_SRCS) $(TB_SRC)
 	$(VERILATOR) --binary --timing --sv --top-module tb $(VWARN) -Wno-BLKLOOPINIT -O1 $(VFLAGS) \

@@ -118,6 +118,7 @@ make random FAST_MEM=1                        # minimal memory wait states
 | `NINSTR` | 300 | random blocks per program |
 | `NOCSR` | 0 | 1 leaves the CSR instructions out |
 | `FAST_MEM` | 0 | 1 makes the memory answer without random delays (uses a patched copy of `SOC.v`) |
+| `CLMUL` | 1 | `ENABLE_CARRY_LESS_MULTIPLIER` of the simulated core, for every flow. The core default is 0, and then `clmul*` just returns rs1, so the random and arch tests mismatch with 0 |
 | `ISA` | `rv32imc_zba_zbb_zbc_zbs_zicond_zicsr_zcb` | used for `-march` and for Spike `--isa` |
 | `SIG_FROM_MEM` | 0 | 1 reads the signature from the data memory model instead of the data bus |
 | `DUT_TIMEOUT`, `SIM_TICKS` | 300 s, 50000000 | wall clock and simulation watchdogs |
@@ -186,7 +187,7 @@ test fails that is not listed.
 | `ACT_CROSS` | auto | gcc prefix: the first of `riscv64-unknown-elf-`, `riscv32-unknown-elf-`, `riscv-none-elf-` whose gcc is version 15 or newer. A copy of `test_config.yaml` with the prefix filled in is written to `build/`, so you never have to edit the file in `act4/` |
 | `ACT_DIR` | `build/riscv-arch-test-act4` | existing riscv-arch-test 4.x checkout, otherwise it is cloned there |
 | `ACT_REF` | pinned commit | commit checked out after cloning |
-| `ACT_CLMUL` | 1 | builds the core with `ENABLE_CARRY_LESS_MULTIPLIER=1` (Zbc). The core default is 0, and then `clmul` just returns rs1. If you use 0, also take Zbc and Zbkc out of `sarv-rv32.yaml` |
+| `ACT_CLMUL` | `CLMUL` | builds the `act4` simulator with `ENABLE_CARRY_LESS_MULTIPLIER` set to this value. If you use 0, also take Zbc and Zbkc out of `sarv-rv32.yaml` |
 | `ACT_ROM_BYTES` | 8388608 | ROM size of the act4 simulator. It has to match `link.ld` and `sail.json` |
 | `ACT_WORK` | `build/act4` | where the ELFs, logs and `results.json` go |
 
