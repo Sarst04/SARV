@@ -192,7 +192,7 @@ module CSR_unit#(
 	wire		stallPipeCPIUnit;
 	assign		stallPipe_C_o	=	stallPipeSleepingUnit	|	stallPipeCPIUnit;
 	
-	assign		minstretCountEnable	=	instCountEn_C_i;
+	assign		minstretCountEnable	=	instCountEn_C_i & ~(ecall | ebreak | illegalInstruction);
 
 	wire		systemOrTrapCe;
 
@@ -346,8 +346,10 @@ module CSR_unit#(
 	);
 
 	assign CSRAddr				=	(systemInst_C_i && funct3_C_i != 3'b0) ? funct12_C_i : 12'b0;
-	wire [11:0] CSRWriteAddr 	= (PassCSRAddr == 1'b1 && stallE_C_i == 1'b0) ? funct12_C_i : 12'b0;
-	assign CSRData  			=	(PassCSRData == 1'b1 ) ? ( (CSRDataSelect == 1'b0 ) ?  rs1Data_C_i  : {27'b0, uimm_C_i} ) : 32'b0;
+	
+	wire		CSRReadOnlyOp	= 	funct3_C_i[1] && (uimm_C_i == 5'b0);
+	wire [11:0] CSRWriteAddr 	= 	(PassCSRAddr == 1'b1 && stallE_C_i == 1'b0 && !CSRReadOnlyOp) ? funct12_C_i : 12'b0;
+	assign CSRData  			= 	(PassCSRData == 1'b1 ) ? ( (CSRDataSelect == 1'b0 ) ?  rs1Data_C_i  : {27'b0, uimm_C_i} ) : 32'b0;
 
 	CSR_write_unit CSRWriteUnit(
 		.operation(operation),

@@ -21,13 +21,3 @@
 - test: Interrupts_Sm_priority_mideleg_
   reason: "interrupt latency after csrw mie (+ wrong cause class); fix known, not applied"
 
-# minstret is wrong by a few counts. Causes found and tried out, all three needed:
-#  1. csrrs/csrrc with rs1=x0 (or uimm=0) are pure reads but still write the CSR back; the write wins over the
-#     counter increment of that cycle, so every "csrr minstret" loses one count. Fix: no write when funct3[1] and
-#     uimm == 0 (CSRWriteAddr in CSRUnit).
-#  2. minstret is counted when the instruction reaches writeback, but a CSR read happens in execute, so it misses the
-#     older instructions still in flight. Fix: count with instCountEn_E_o instead of instCountEn_W_o (SARV.v).
-#  3. ecall, ebreak and trapping instructions must not count: minstretCountEnable & ~(ecall | ebreak | illegalInstruction).
-- test: Sm_Zicntr-
-  reason: "minstret count (3 causes found, fix known, not applied)"
-

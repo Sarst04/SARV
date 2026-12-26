@@ -10,8 +10,6 @@ module memory_stage (
     input wire rst,
 
 	// Control signal
-	input  wire		   	stall_M_i,
-	input  wire		    instCountEn_M_i,
 	input  wire 	    memWrite_M_i,
 	input  wire 	    memRead_M_i,
 	input  wire 	    regWrite_M_i,
@@ -23,7 +21,6 @@ module memory_stage (
 	input  wire			disableLoadStore_M_i,
 	input  wire			atomic_M_i,
 
-	output wire		  	instCountEn_M_o,
 	output wire 	    memWrite_M_o,
 	output wire 	    memRead_M_o,
 	output wire 	    regWrite_M_o,
@@ -50,7 +47,6 @@ module memory_stage (
 	output wire [31:0] nextPC_M_o
 );
 	assign stageSignalValid_M_o		= stageSignalValid_M_i;
-	assign instCountEn_M_o			= instCountEn_M_i & (~stall_M_i);
 
 	assign writeBackSrcSelect_M_o	= writeBackSrcSelect_M_i;
 	assign regWrite_M_o 			= regWrite_M_i;

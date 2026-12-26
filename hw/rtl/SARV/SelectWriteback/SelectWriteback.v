@@ -11,12 +11,10 @@ module selectWriteBack_stage (
 	
 	
 	// Control signal
-	input  wire		    instCountEn_S_i,
 	input  wire		    stageSignalValid_S_i,
 	input  wire [1:0]  	writeBackSrcSelect_S_i,
 	input  wire 	   	regWrite_S_i,
 	
-	output wire		  	instCountEn_S_o,
 	output wire		    stageSignalValid_S_o,
 	output wire		   	regWrite_S_o,
 
@@ -31,8 +29,6 @@ module selectWriteBack_stage (
 	output wire [31:0] 	writeBackResult_S_o,
 	output wire [ 4:0] 	rd_S_o
 );
-
-	assign instCountEn_S_o			=	instCountEn_S_i;
 	assign stageSignalValid_S_o		=	stageSignalValid_S_i;
 	assign regWrite_S_o				=	regWrite_S_i;
 

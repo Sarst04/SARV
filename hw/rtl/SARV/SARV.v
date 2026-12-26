@@ -209,7 +209,6 @@ module SARV_Core #(
 
 	// Memory Stage
 	// Control signal
-	wire		instCountEn_M_i;
 	wire [ 1:0] writeBackSrcSelect_M_i;
 	wire 		regWrite_M_i;
 	wire 		memWrite_M_i;
@@ -221,7 +220,6 @@ module SARV_Core #(
 	wire		disableLoadStore_M_i;
 	wire		atomic_M_i;
 
-	wire		instCountEn_M_o;
 	wire [ 1:0] writeBackSrcSelect_M_o;
 	wire 		regWrite_M_o;
 	wire 		memWrite_M_o;
@@ -247,12 +245,10 @@ module SARV_Core #(
 
 	// SelectWriteBack Stage
 	// Control signal
-	wire		instCountEn_S_i;
 	wire		stageSignalValid_S_i;
 	wire [1:0]  writeBackSrcSelect_S_i;
 	wire		regWrite_S_i;
 
-	wire		instCountEn_S_o;
 	wire		stageSignalValid_S_o;
 	wire 		regWrite_S_o;
 
@@ -269,12 +265,10 @@ module SARV_Core #(
 
 	// WriteBack Stage
 	// Control signal
-	wire		instCountEn_W_i;
 	wire		regWrite_W_i;
 	wire		stageSignalValid_W_i;
 
 	wire 		regWrite_W_o;
-	wire		instCountEn_W_o;
 	wire		stageSignalValid_W_o;
 
 	// Data signal
@@ -668,15 +662,15 @@ module SARV_Core #(
 
 	assign regWrite_EC_o	=	regWrite_E_o & ~illegalInstruction_C_o;
 	
-	register #(117) Memory_Reg (
+	register #(116) Memory_Reg (
         .clk(clk),
         .rst(rst),
         .enable(~stall_MX),
         .clear(clear_MX),
-        .regIn( {instCountEn_E_o, writeBackSrcSelect_E_o, regWrite_EC_o, memWrite_E_o, memRead_E_o, funct3_E_o, funct5_E_o, stageSignalValid_E_o, atomic_E_o
+        .regIn( {writeBackSrcSelect_E_o, regWrite_EC_o, memWrite_E_o, memRead_E_o, funct3_E_o, funct5_E_o, stageSignalValid_E_o, atomic_E_o
 				 ,nextPC_E_o, exeResult_E_o, rs2Data_E_o, rd_E_o}),
 
-        .regOut({instCountEn_M_i, writeBackSrcSelect_M_i, regWrite_M_i, memWrite_M_i, memRead_M_i, funct3_M_i, funct5_M_i, stageSignalValid_M_i, atomic_M_i
+        .regOut({writeBackSrcSelect_M_i, regWrite_M_i, memWrite_M_i, memRead_M_i, funct3_M_i, funct5_M_i, stageSignalValid_M_i, atomic_M_i
 				 ,nextPC_M_i, exeResult_M_i, rs2Data_M_i, rd_M_i})
     );
 
@@ -688,8 +682,6 @@ module SARV_Core #(
 		.clk(clk),
 		.rst(rst),
 
-		.stall_M_i(stall_MX),
-		.instCountEn_M_i(instCountEn_M_i),
 		.memWrite_M_i(memWrite_M_i),
 		.memRead_M_i(memRead_M_i),
 		.regWrite_M_i(regWrite_M_i),
@@ -701,7 +693,6 @@ module SARV_Core #(
 		.disableLoadStore_M_i(disableLoadStore_M_i),
 		.atomic_M_i(atomic_M_i),
 
-		.instCountEn_M_o(instCountEn_M_o),
 		.memWrite_M_o(memWrite_M_o),
 		.memRead_M_o(memRead_M_o),
 		.regWrite_M_o(regWrite_M_o),
@@ -726,7 +717,6 @@ module SARV_Core #(
 		.memDataOut_M_o(memDataOut_M_o)
 	);
 
-	assign instCountEn_S_i = instCountEn_M_o;
 	assign stageSignalValid_S_i = stageSignalValid_M_o;
 	assign writeBackSrcSelect_S_i = writeBackSrcSelect_M_o;
 	assign regWrite_S_i = regWrite_M_o;
@@ -740,12 +730,10 @@ module SARV_Core #(
     	.clk(clk),
     	.rst(rst),
 	
-		.instCountEn_S_i(instCountEn_S_i),
 		.stageSignalValid_S_i(stageSignalValid_S_i),
 		.writeBackSrcSelect_S_i(writeBackSrcSelect_S_i),
 		.regWrite_S_i(regWrite_S_i),
 	
-		.instCountEn_S_o(instCountEn_S_o),
 		.stageSignalValid_S_o(stageSignalValid_S_o),
 		.regWrite_S_o(regWrite_S_o),
 
@@ -761,14 +749,14 @@ module SARV_Core #(
 	);
 	
 
-	register #(40) WriteBack_Reg (
+	register #(39) WriteBack_Reg (
         .clk(clk),
         .rst(rst),
         .enable(~stall_W),
         .clear(clear_W),
-        .regIn( {instCountEn_S_o, regWrite_S_o, stageSignalValid_S_o
+        .regIn( {regWrite_S_o, stageSignalValid_S_o
 				 ,writeBackResult_S_o, rd_S_o}),
-        .regOut({instCountEn_W_i, regWrite_W_i, stageSignalValid_W_i
+        .regOut({regWrite_W_i, stageSignalValid_W_i
 				 ,writeBackResult_W_i, rd_W_i})
     );
 
@@ -779,12 +767,9 @@ module SARV_Core #(
 		.clk(clk),
 		.rst(rst),
 
-		.stall_W_i(stall_W),
-		.instCountEn_W_i(instCountEn_W_i),
 		.regWrite_W_i(regWrite_W_i),
 		.stageSignalValid_W_i(stageSignalValid_W_i),
 
-		.instCountEn_W_o(instCountEn_W_o),
 		.regWrite_W_o(regWrite_W_o),
 		.stageSignalValid_W_o(stageSignalValid_W_o),
 
@@ -843,7 +828,7 @@ module SARV_Core #(
 	assign multiply							= mulEn_X1_i & (~stall_EC);
 
 	
-	assign instCountEn_C_i					= instCountEn_W_o;
+	assign instCountEn_C_i					= instCountEn_E_o;
 	
 	assign instructionMemoryAddress 		= instructionMemoryAddress_F_o;
 	assign instructionMemoryReadRequest 	= instructionMemoryReadRequest_F_o;

@@ -11,12 +11,9 @@ module writeBack_stage (
 	
 	
 	// Control signal
-	input  wire		   	stall_W_i,
-	input  wire		    instCountEn_W_i,
 	input  wire 	   	regWrite_W_i,
 	input  wire		    stageSignalValid_W_i,
 	
-	output wire		  	instCountEn_W_o,
 	output wire		   	regWrite_W_o,
 	output wire		    stageSignalValid_W_o,
 
@@ -29,7 +26,6 @@ module writeBack_stage (
 	output wire [ 4:0] 	rd_W_o
 );
 	assign stageSignalValid_W_o	=	stageSignalValid_W_i;
-	assign instCountEn_W_o		=	instCountEn_W_i & (~stall_W_i);
 
 	assign regWrite_W_o 	   	= regWrite_W_i;
 	assign rd_W_o 			   	= rd_W_i;
