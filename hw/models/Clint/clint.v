@@ -53,8 +53,6 @@ module clint(
 		else begin
 			if (writeRequest & chipSelect) begin
 				case (address)
-					MTIME_ADDR_FROM_BASE		:	mtimeReg[31: 0]		<= 	dataIn;
-					MTIME_ADDR_FROM_BASE + 4	:	mtimeReg[63:32]		<= 	dataIn;
 					MTIMECMP_ADDR_FROM_BASE		:	mtimecmpReg[31: 0]	<= 	dataIn;
 					MTIMECMP_ADDR_FROM_BASE + 4	:	mtimecmpReg[63:32]	<= 	dataIn;
 				endcase
@@ -66,8 +64,17 @@ module clint(
 	always @(posedge clk, posedge rst) begin
 		if (rst)
 			mtimeReg <=	64'b0;
-		else
-			mtimeReg <=	mtimeReg + 1;
+		else begin
+			if (writeRequest & chipSelect) begin
+				case (address)
+					MTIME_ADDR_FROM_BASE		:	mtimeReg[31: 0]		<= 	dataIn;
+					MTIME_ADDR_FROM_BASE + 4	:	mtimeReg[63:32]		<= 	dataIn;
+					default: 						mtimeReg 			<=	mtimeReg + 1;
+				endcase
+			end else begin
+				mtimeReg 			<=	mtimeReg + 1;
+			end		
+		end
 	end
 	
 
