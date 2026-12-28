@@ -225,7 +225,7 @@ interrupt: check-tools-irq $(TB_BIN)
 arch-test: check-tools $(ARCH_TB_BIN)
 	@$(PYTHON) $(VER_DIR)/act3_RISCOF/run_arch_test.py
 
-# ---- riscv-arch-test 4.x (ACT4) ----------------------------------------------------------------------------------
+# riscv-arch-test 4.x (ACT4)
 $(ACT_SOC): $(ROOT)/hw/models/SOC.v
 	@mkdir -p $(ACT_OBJ)
 	tr -d '\r' < $< | sed -E \
