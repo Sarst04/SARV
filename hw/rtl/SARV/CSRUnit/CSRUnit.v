@@ -197,7 +197,6 @@ module CSR_unit#(
 	wire		stallPipeCPIUnit;
 	assign		stallPipe_C_o	=	stallPipeSleepingUnit	|	stallPipeCPIUnit;
 	
-	assign		minstretCountEnable	=	instCountEn_C_i & ~(ecall | ebreak | illegalInstruction);
 
 	wire		systemOrTrapCe;
 
@@ -208,6 +207,9 @@ module CSR_unit#(
 
 	wire [31:0]	illegalInstructionData;
 	assign		illegalInstructionData = {funct12_C_i, uimm_C_i, funct3_C_i, rdAddr_C_i, instOpcode_C_i};
+
+	
+	assign		minstretCountEnable	=	instCountEn_C_i & ~(ecall | ebreak | illegalInstruction);
 
  	CSR_trap_handler CSRTrapHandler(
 		.mret(mret),
