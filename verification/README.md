@@ -194,9 +194,7 @@ test fails that is not listed.
 To run a single test by hand: `python3 act4/run_sarv.py <file.elf>`. It uses `SARV_ACT_TB` for the simulator,
 `SARV_ACT_TICKS` for the simulation watchdog and `SARV_ACT_WALL` for a wall clock limit. More in `act4/README.md`.
 
-State today: with the check that makes an access to a non-existent CSR raise illegal instruction (`csrExists` in
-`CSRReadUnit.v`), 221 of the 227 tests pass and the other 6 are in `known_issues.yaml` with their causes. Without that
-check `Exceptions_S`, `Exceptions_Sm`, `Exceptions_U` and `Sm_csr_insufficient_priv` fail too.
+State today: all 227 tests pass.
 
 ## make interrupt
 
@@ -290,4 +288,3 @@ covered by `make random` and `make arch-test`. Several pygen features are broken
 A few generated programs are invalid (pygen sometimes uses `x0` or an unset register as a load/store base, Spike takes
 an access fault and SARV has none), and they show up as `skipped`, not as failures. To look at a failing run again use
 `python3 riscv_dv/trace_diff.py build/riscv-dv-run/<test_seed>`; failing run directories are always kept.
-

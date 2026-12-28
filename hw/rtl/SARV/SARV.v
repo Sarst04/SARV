@@ -642,6 +642,7 @@ module SARV_Core #(
 		
 		.PC_E_o_C_i(PC_E_i),
 		.PC_F_o_C_i(PC_F_o),
+		.nextPC_E_o_C_i(nextPC_E_o),
 		.rs1Data_C_i(rs1Data_C_i),
 		.rdAddr_C_i(rd_E_i),
 		.uimm_C_i(rs1Addr_E_i),

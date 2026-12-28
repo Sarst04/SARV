@@ -12,6 +12,7 @@ module CSR_trap_handler(
 	input  wire			ecall,
 	input  wire			ebreak,
 	input  wire			raiseInterrupt,
+	input  wire			irqCSRWrite,
 	input  wire	[ 1:0]  curPriv,
 	input  wire			delegated,
 	input  wire			illegalInstruction,
@@ -32,6 +33,7 @@ module CSR_trap_handler(
 	output reg			cleanPipe,
 	output reg			newCurPrivEn,
 	output reg			delegate,
+	output reg			refetch,
 	
 	// Data signal
 	input  wire	[31:0]	interruptCause,
@@ -64,6 +66,7 @@ module CSR_trap_handler(
 		{1'b0 	    , 32'b0        , 32'b0       , 32'b0	  , 32'b0		  , 1'b0	   	, 2'b0	  	, 1'b0};
 		{scauseNewData, stvalNewData, sepcNewData } = 
 		{32'b0		  , 32'b0		, 32'b0};
+		refetch = 1'b0;
 
 		if (illegalInstruction) begin
 			cleanPipe   = 1'b1;
@@ -310,6 +313,11 @@ module CSR_trap_handler(
 				newCurPriv   		= PRIV_M;
 				newCurPrivEn 		= 1'b1;
 			end
+		end
+		else if (irqCSRWrite) begin
+			refetch		= 1'b1;
+			changePCSrc = 1'b1;
+			cleanPipe   = 1'b1;
 		end
 	end
 endmodule

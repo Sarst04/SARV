@@ -9,6 +9,8 @@ module CSR_traps_pc_generator(
 	input wire			mreturn,
 	input wire			sreturn,
 	input wire			delegate,
+	input wire			refetch,
+	input wire [31:0]	nextPC,
 	
 
 	input wire [31:0]	interruptCause,
@@ -32,6 +34,8 @@ module CSR_traps_pc_generator(
 			targetPC	=	mepc;
 		end else if (sreturn) begin
 			targetPC	=	sepc;
+		end else if (refetch) begin
+			targetPC	=	nextPC;
 		end else begin
             if (delegate) begin
                 trapVector = stvec;

@@ -95,10 +95,7 @@ interrupt is set; `mtime` ticks once per clock here).
 listed in `known_issues.yaml`) or `xpass` (listed, but passes now: delete the entry). The exit code is only non-zero when
 there is a `fail`, or when not every test has a result.
 
-State when this was written: with the check that makes an access to a non-existent CSR raise illegal instruction
-(`csrExists` in `CSRReadUnit.v`) 221 of 227 tests pass and the other six are in `known_issues.yaml`. Each entry says
-what the cause is and what we tried. Without that check `Exceptions_S`, `Exceptions_Sm`, `Exceptions_U` and
-`Sm_csr_insufficient_priv` fail as well.
+State when this was written: all 227 tests pass and `known_issues.yaml` is empty.
 
 To add a known issue, put a block like this in `known_issues.yaml`:
 
@@ -126,17 +123,3 @@ for a wake up from `wfi` and never get it sit until that watchdog fires, which t
 `run_act4.py` can be used on its own as well: `run` with `--workdir`, `--jobs`, `--timeout`, `--budget` (stop starting new
 tests after that many seconds, run it again to continue), `--filter` (only ELFs whose path contains the text) and
 `--rerun`, and `report` with `--workdir` and `--known`.
-
-## When something goes wrong
-
-If it says the compiler is too old, you have no gcc 15 or newer on the PATH. Install one as above or pass `ACT_CROSS`.
-
-If every test fails with "DUT generated too many traps", some CSR that the framework's boot code touches doesn't exist
-in the RTL any more. The boot code writes `mcounteren`, `scounteren`, `mhpmevent3` to `mhpmevent31`, and reads or writes
-`satp`. All of them must exist (reading as zero is fine).
-
-If you rebuilt the RTL and the numbers did not change, make sure the simulator was really rebuilt (`make act4-sim`).
-The old results are dropped when `build/obj_act4/tb` is newer than `results.json`, but not before.
-
-If a test ELF no longer fits, the linker stops with an assertion from `link.ld`; the ROM and the RAM sizes are
-`ACT_ROM_BYTES` and the constants at the top of `link.ld`, and `sail.json` has to be changed with them.

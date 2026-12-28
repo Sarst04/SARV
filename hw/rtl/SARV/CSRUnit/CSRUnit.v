@@ -36,6 +36,7 @@ module CSR_unit#(
 	input  wire [ 6:0]  instOpcode_C_i,
 	input  wire [31:0]  PC_E_o_C_i,
 	input  wire [31:0]  PC_F_o_C_i,
+	input  wire [31:0]  nextPC_E_o_C_i,
 	input  wire [31:0]  rs1Data_C_i,
 	input  wire [ 4:0] 	rdAddr_C_i,
 	input  wire [ 4:0] 	uimm_C_i,
@@ -180,6 +181,10 @@ module CSR_unit#(
 	wire		mreturn;
 	wire		sreturn;
 	wire		delegate;
+	wire		refetch;
+
+	// A write to a CSR that the interrupt condition depends on refetches the younger instructions, so that a pending interrupt is taken before the next instruction.
+	wire		irqCSRWrite	=	mieEn | sieEn | mipEn | sipEn | midelegEn;
 
 	//CSR Inter Interrupt Controller
 	wire		raiseInterrupt;
@@ -210,6 +215,7 @@ module CSR_unit#(
 		.ecall(ecall),
 		.ebreak(ebreak),
 		.raiseInterrupt(raiseInterrupt),
+		.irqCSRWrite(irqCSRWrite),
 		.curPriv(curPriv),
 		.delegated(delegated),
 		.illegalInstruction(illegalInstruction),
@@ -227,6 +233,7 @@ module CSR_unit#(
 		.cleanPipe(cleanPipe_C_o),
 		.newCurPrivEn(newCurPrivEn),
 		.delegate(delegate),
+		.refetch(refetch),
 
 		.interruptCause(interruptCause),
 		.mstatus(mstatusData),
@@ -273,6 +280,8 @@ module CSR_unit#(
 		.sreturn(sreturn),
 		.interruptCause(interruptCause),
 		.delegate(delegate),
+		.refetch(refetch),
+		.nextPC(nextPC_E_o_C_i),
 		.mtvec(mtvecData),
 		.mepc(mepcData),
 		.stvec(stvecData),
