@@ -441,7 +441,7 @@ module control_unit (
 				memWrite			= 1'b1;
 			end
 			MISC_MEM:begin
-				if (funct12[4]) begin
+				if ((funct12 == 12'h010) && (funct3 == 3'b000)) begin
 					pause				= 1'b1;
 				end
 			end
